@@ -13,7 +13,9 @@ blocked. Keep internal labels, tool calls, delegation and routine progress out o
 
 ## Finish with the file and next action
 
-For routine success, lead with “It passed Galley's checks.” Use the exact artifact basename as
+Before calling a build routine, check `artifact.conformance.checked` and `valid`, text and image
+preservation, and the reported warnings. If EPUBCheck didn't run or reported errors, say so even
+when the command completed. For routine success, lead with “It passed Galley's checks.” Use the exact artifact basename as
 clickable text and the Report's absolute `artifact.path` as its target, without printing the raw
 path again. Give the next action and only the reading caveats that matter.
 

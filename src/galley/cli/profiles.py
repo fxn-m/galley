@@ -15,7 +15,19 @@ from galley.profile.loading import (
 )
 from galley.reader_software import render_observed_software
 
-profiles_app = typer.Typer(help="Discover and inspect Device Profiles.")
+profiles_app = typer.Typer(help="List readers and show their settings.")
+
+
+def profile_name(value: str) -> str:
+    """Expand CLI shortcuts before entering the canonical report and repair paths."""
+
+    aliases = {"x4": "x4-crosspoint", "kindle": "kindle-ios-personal-documents"}
+    return aliases.get(value.casefold(), value)
+
+
+PROFILE_OPTION = typer.Option(
+    "--profile", "-p", callback=profile_name, help="Reader: x4, kindle, or a full profile ID."
+)
 
 
 def register(app: typer.Typer) -> None:
@@ -44,7 +56,9 @@ def profiles_list(
 
 @profiles_app.command("show")
 def profiles_show(
-    profile_id: Annotated[str, typer.Argument(help="Device Profile identifier.")],
+    profile_id: Annotated[
+        str, typer.Argument(callback=profile_name, help="Reader: x4, kindle, or a full profile ID.")
+    ],
     as_json: Annotated[bool, typer.Option("--json", help="Emit stable JSON.")] = False,
 ) -> None:
     """Show one assembled Device Profile."""

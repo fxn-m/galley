@@ -11,6 +11,16 @@ from galley.output.evidence import EvidenceBundle
 from galley.output.publication import Publication
 from galley.report.envelope import Report, ReportRun, report_json
 from galley.report.render import render_report
+from galley.report.brief import render_brief
+
+BRIEF_OPTION = typer.Option(
+    "--brief", help="Show the result and reading concerns, not the full report."
+)
+
+
+def require_format(*, brief: bool, as_json: bool) -> None:
+    if brief and as_json:
+        raise typer.BadParameter("choose --brief or --json, not both", param_hint="--brief")
 
 
 def require_destination(
@@ -32,6 +42,7 @@ def emit(
     as_json: bool,
     overwrite: bool,
     run: ReportRun,
+    brief: bool = False,
     evidence: EvidenceBundle | None = None,
     artifact: Publication | None = None,
     additional_inputs: Sequence[Path] = (),
@@ -48,6 +59,6 @@ def emit(
         evidence=evidence,
         artifact=artifact,
     )
-    rendered = report_json(emission.report) if as_json else render_report(emission.report)
-    typer.echo(rendered, nl=False)
+    render = report_json if as_json else render_brief if brief else render_report
+    typer.echo(render(emission.report), nl=False)
     raise typer.Exit(emission.exit_code)

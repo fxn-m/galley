@@ -19,7 +19,8 @@ from galley.cli.workspace import register as register_workspace
 from galley.tools.dependencies import invocation
 
 app = typer.Typer(
-    help="Prepare content for constrained reading environments.",
+    help="Turn Markdown files and web articles into EPUBs for Kindle or Xteink X4.",
+    epilog="Try: galley prepare article.md -p kindle -o article.epub --brief",
     no_args_is_help=True,
 )
 

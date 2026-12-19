@@ -5,6 +5,7 @@ from typing import Annotated, NoReturn
 
 import typer
 
+from galley.cli.profiles import PROFILE_OPTION
 from galley.documents import document_json, emitted
 from galley.localisation.render import render_localisation
 from galley.profile.loading import ProfileError, load_profile
@@ -13,7 +14,7 @@ from galley.report.envelope import ReportRun
 
 def localise_images(
     source: Annotated[str, typer.Argument(help="Markdown path whose remote images to retrieve.")],
-    profile_id: Annotated[str, typer.Option("--profile", help="Device Profile identifier.")],
+    profile_id: Annotated[str, PROFILE_OPTION],
     evidence_dir: Annotated[
         Path,
         typer.Option("--evidence-dir", help="Directory to write the Repair Set into."),
@@ -25,7 +26,7 @@ def localise_images(
         bool, typer.Option("--overwrite", help="Replace an existing Repair Set.")
     ] = False,
 ) -> NoReturn:
-    """Retrieve the remote images a Markdown source references, once, for an ordinary repair."""
+    """Download a Markdown file's web images and save a local copy for preparation."""
 
     from galley.localisation.workflow import localise_source, unknown_profile_record
 

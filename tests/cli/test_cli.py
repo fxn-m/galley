@@ -23,7 +23,8 @@ def test_public_invocations_expose_identical_help_and_assembled_profiles() -> No
         assert (module.returncode, module.stderr) == (0, "")
         assert installed.stdout == module.stdout
         if arguments == ("--help",):
-            assert "Prepare content for constrained reading environments." in installed.stdout
+            assert "Kindle or Xteink X4" in installed.stdout
+            assert "galley prepare article.md" in installed.stdout
             assert "--version" in installed.stdout
             assert "hello" not in installed.stdout
 

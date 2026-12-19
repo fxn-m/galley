@@ -11,7 +11,8 @@ from typing import TYPE_CHECKING, Annotated, cast
 
 import typer
 
-from galley.cli.emission import emit
+from galley.cli.emission import BRIEF_OPTION, emit, require_format
+from galley.cli.profiles import PROFILE_OPTION
 from galley.output.destinations import artifact_destinations, evidence_directory
 from galley.output.evidence import EvidenceBundle
 from galley.output.naming import ReadyOutput
@@ -29,10 +30,12 @@ COMPLETED = "completed"
 
 
 def prepare_artifact(
-    source: Annotated[str, typer.Argument(help="Markdown path or Article-Like Page URL.")],
-    profile_id: Annotated[str, typer.Option("--profile", help="Device Profile identifier.")],
+    source: Annotated[str, typer.Argument(help="Markdown file or web article URL.")],
+    profile_id: Annotated[str, PROFILE_OPTION],
+    brief: Annotated[bool, BRIEF_OPTION] = False,
     output: Annotated[
-        Path | None, typer.Option("--output", help="EPUB artifact to publish.")
+        Path | None,
+        typer.Option("--output", "-o", help="Where to save the EPUB instead of --ready."),
     ] = None,
     ready: Annotated[
         bool, typer.Option("--ready", help="Publish an immutable Ready Artifact in the Workspace.")
@@ -73,12 +76,16 @@ def prepare_artifact(
         typer.Option("--preservation-baseline", help="The baseline retained before the repair."),
     ] = None,
 ) -> None:
-    """Prepare a source into an audited EPUB3 and publish it with its evidence."""
+    """Build and check an EPUB. Choose --output FILE or --ready for your Galley folder.
+
+    Example: galley prepare article.md -p x4 -o article.epub --brief
+    """
 
     # Register the CLI without loading the full EPUB and raster pipeline for other commands.
     from galley.workflows.prepare import Preparation, prepare_source
     from galley.workflows.repair_inputs import IncompleteRepair, command_inputs, repair_inputs
 
+    require_format(brief=brief, as_json=as_json)
     _require_one_mode(output, ready=ready, overwrite=overwrite, evidence_dir=evidence_dir)
     try:
         repair = repair_inputs(inspection_report, canonical_document, preservation_baseline)
@@ -112,6 +119,7 @@ def prepare_artifact(
         local_path(source),
         report_out,
         as_json=as_json,
+        brief=brief,
         overwrite=overwrite,
         run=run,
         evidence=_bundle(preparation, home, evidence),
