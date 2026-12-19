@@ -13,7 +13,7 @@ def command(request: pytest.FixtureRequest) -> list[str]:
 def test_public_invocations_report_the_same_version(command: list[str]) -> None:
     result = run_command(command, "--version")
 
-    assert (result.returncode, result.stdout, result.stderr) == (0, "0.1.11\n", "")
+    assert (result.returncode, result.stdout, result.stderr) == (0, "0.2.0\n", "")
 
 
 def test_public_invocations_expose_identical_help_and_assembled_profiles() -> None:
