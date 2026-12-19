@@ -4,15 +4,16 @@
 
 # Galley
 
-Galley turns web articles and Markdown into EPUBs compatible with your e-ink reader.
+Galley turns web articles and Markdown into EPUBs for two reading workflows:
 
-Tell your agent what you want to read; Galley gives it the tools and instructions to
-do the work.
+- **[Xteink X4 with CrossPoint](docs/crosspoint-reading.md):** prepare a book and optionally
+  send it over your local network. The profile targets firmware 1.4.1; the reading guide
+  explains what changed in newer versions.
+- **[Send to Kindle](docs/kindle-reading.md):** prepare an EPUB for you to share with Kindle.
+  The profile is based on Kindle for iOS. Amazon converts the file, so check the result on
+  the device you read on.
 
-It currently knows two targets:
-
-- Xteink X4 running [CrossPoint](https://crosspointreader.com/)
-- Kindle
+Tell your agent what you want to read, or [use the CLI directly](#using-the-cli).
 
 ## Inspiration
 
@@ -56,13 +57,13 @@ once, then performs and verifies it after your approval.
 Then try:
 
 ```
-Galley the-silmarillion.md
+Galley the-silmarillion.md for my X4.
 ```
 
 Or, for an article on the web:
 
 ```
-Galley https://mitchellh.com/writing/my-ai-adoption-journey
+Galley https://mitchellh.com/writing/my-ai-adoption-journey for Kindle.
 ```
 
 Or, for a reading folder:
@@ -75,13 +76,34 @@ The main skill checks what is new, prepares the straightforward books, keeps use
 something needs attention, and shows you exactly what it wants to deliver before asking for one
 approval.
 
-The CLI is still available directly when you want it:
+## Using the CLI
+
+With the tools installed, build a book without an agent or a configured folder:
 
 ```sh
-galley profiles list
-galley prepare the-silmarillion.md --profile x4-crosspoint --output the-silmarillion-x4.epub
-galley prepare https://mitchellh.com/writing/my-ai-adoption-journey --profile kindle-ios-personal-documents --output my-ai-adoption-journey.epub
+galley prepare article.md -p x4 -o article.epub --brief
+galley prepare https://mitchellh.com/writing/my-ai-adoption-journey -p kindle -o essay.epub --brief
 ```
+
+`-p` selects the reader. `x4` and `kindle` are shortcuts for `x4-crosspoint` and
+`kindle-ios-personal-documents`. `-o` names the output. To publish to your configured
+Galley folder instead, replace `-o article.epub` with `--ready`. Neither option sends a book.
+
+`--brief` shows the result and what to look out for. Omit it for details or use `--json`
+for automation. The build still saves a full report and previews beside the book, e.g.
+`article.galley/report.json`. To check a source or an existing EPUB without building:
+
+```sh
+galley inspect article.md -p x4 --brief
+galley audit article.epub -p x4 --brief
+```
+
+**Markdown with web images?** A Markdown build never downloads them implicitly. Ask your
+agent to download the pictures, or follow the [localise example](src/galley/skills/galley/resources/localisation.md).
+
+**Want a better library title?** Set `title` in Markdown front matter. Otherwise Galley uses a
+single, straightforward opening `# Heading`, then falls back to the filename. This also
+sets the plain cover title and the name used with `--ready`.
 
 ## Reading preferences
 
@@ -114,6 +136,8 @@ measured, and what still needs an agent or a person to judge.
 
 The original source is never edited. Network access is explicit, and delivery to an X4 stays on
 the local network.
+
+For repeatable test books and before/after timings, see [the reading benchmarks](docs/benchmarks.md).
 
 **Galley is very much a work in progress.**
 
