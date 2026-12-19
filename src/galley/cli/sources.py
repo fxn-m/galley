@@ -12,8 +12,6 @@ from galley.output.evidence import EvidenceBundle
 from galley.profile.loading import ProfileError, load_profile
 from galley.report.envelope import ReportRun
 from galley.sources import local_path
-from galley.workflows.audit import audit_report
-from galley.workflows.inspect import Inspection, inspect_source as run_inspection
 from galley.workflows.routes import unknown_profile
 
 
@@ -42,6 +40,8 @@ def inspect_source(
     ] = None,
 ) -> None:
     """Inspect a source without preparing an artifact."""
+
+    from galley.workflows.inspect import Inspection, inspect_source as run_inspection
 
     require_destination(report_out, evidence_dir, overwrite=overwrite)
     run = ReportRun.start()
@@ -81,6 +81,8 @@ def audit_artifact(
     ] = False,
 ) -> None:
     """Audit an existing EPUB read-only against a Device Profile."""
+
+    from galley.workflows.audit import audit_report
 
     require_destination(report_out, overwrite=overwrite)
     run = ReportRun.start()

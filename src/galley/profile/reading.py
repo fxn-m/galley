@@ -5,6 +5,9 @@ from typing import cast
 
 import yaml
 
+# PyYAML wheels ship the native parser. Source-only installs keep the safe Python fallback.
+SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 
 class ProfileError(ValueError):
     """A Device Profile violates its assembled schema."""
@@ -14,7 +17,7 @@ def load_mapping(path: Path) -> dict[str, object]:
     """Parse one profile fragment as a string-keyed mapping."""
 
     try:
-        raw = cast(object, yaml.safe_load(path.read_text(encoding="utf-8")))
+        raw = cast(object, yaml.load(path.read_text(encoding="utf-8"), Loader=SAFE_LOADER))
     except yaml.YAMLError as error:
         raise ProfileError(f"{path}: malformed YAML: {error}") from error
     return mapping(raw, str(path))

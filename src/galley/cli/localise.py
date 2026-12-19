@@ -7,7 +7,6 @@ import typer
 
 from galley.documents import document_json, emitted
 from galley.localisation.render import render_localisation
-from galley.localisation.workflow import localise_source, unknown_profile_record
 from galley.profile.loading import ProfileError, load_profile
 from galley.report.envelope import ReportRun
 
@@ -27,6 +26,8 @@ def localise_images(
     ] = False,
 ) -> NoReturn:
     """Retrieve the remote images a Markdown source references, once, for an ordinary repair."""
+
+    from galley.localisation.workflow import localise_source, unknown_profile_record
 
     run = ReportRun.start()
     try:

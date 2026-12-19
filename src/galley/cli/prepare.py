@@ -7,7 +7,7 @@ second, weaker pipeline.
 """
 
 from pathlib import Path
-from typing import Annotated, cast
+from typing import TYPE_CHECKING, Annotated, cast
 
 import typer
 
@@ -19,10 +19,11 @@ from galley.output.publication import Destination, ExplicitOutput
 from galley.profile.loading import ProfileError, load_profile
 from galley.report.envelope import ReportRun
 from galley.sources import local_path
-from galley.workflows.prepare import Preparation, prepare_source
-from galley.workflows.repair_inputs import IncompleteRepair, command_inputs, repair_inputs
 from galley.workflows.routes import unknown_profile
 from galley.workspace.ready import ReadyWorkspace, evidence_key, provenance, ready_workspace
+
+if TYPE_CHECKING:
+    from galley.workflows.prepare import Preparation
 
 COMPLETED = "completed"
 
@@ -73,6 +74,10 @@ def prepare_artifact(
     ] = None,
 ) -> None:
     """Prepare a source into an audited EPUB3 and publish it with its evidence."""
+
+    # Register the CLI without loading the full EPUB and raster pipeline for other commands.
+    from galley.workflows.prepare import Preparation, prepare_source
+    from galley.workflows.repair_inputs import IncompleteRepair, command_inputs, repair_inputs
 
     _require_one_mode(output, ready=ready, overwrite=overwrite, evidence_dir=evidence_dir)
     try:
