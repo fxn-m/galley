@@ -33,7 +33,7 @@ def _caption_line(entry: dict[str, object]) -> str:
     suppressed = amount(entry, "suppressed")
     if not suppressed:
         return ""
-    return f"Captions: {suppressed} suppressed, each still printed by the paragraph below it\n"
+    return f"Captions: {suppressed} suppressed; image alt text retained\n"
 
 
 def _language_line(entry: dict[str, object]) -> str:

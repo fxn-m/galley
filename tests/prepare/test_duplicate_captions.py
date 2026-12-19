@@ -15,6 +15,8 @@ opinion.
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from tests.support.image_fixtures import grayscale_png
 from tests.support.markdown_fixtures import write_markdown
 from tests.support.prepared_epub import PreparedEpub
@@ -40,6 +42,20 @@ def suppression(report: Any) -> Any:
         for entry in report["preparation"]["transforms"]
         if entry["name"] == "duplicate-caption-suppression"
     )
+
+
+@pytest.mark.parametrize("profile", ["x4-crosspoint", "kindle-ios-personal-documents"])
+def test_placeholder_alt_is_not_printed_as_a_caption(tmp_path: Path, profile: str) -> None:
+    labels = ["Image of the loom", "IMAGE", "Figure 1", "IMG_0123.jpg", "figure.png", "image"]
+    document = "# Weaving\n\n" + "\n\n".join(f"![{alt}](figure.png)" for alt in labels)
+    path = write_markdown(tmp_path / "loom.md", document)
+    _ = grayscale_png(tmp_path / "figure.png")
+    journey = prepare(tmp_path, path, profile=profile)
+    book = PreparedEpub(journey.output)
+    assert book.element_texts("figcaption") == ["Image of the loom", "Figure 1", "IMG_0123.jpg"]
+    assert [alt for _, _, alt in book.image_sources()] == labels
+    assert suppression(journey.report)["captions"] == ["IMAGE", "figure.png", "image"]
+    assert journey.report["artifact"]["text_preservation"]["tokens"]["unexpected_missing"] == []
 
 
 def test_a_caption_the_next_paragraph_repeats_is_printed_once(tmp_path: Path) -> None:
@@ -199,4 +215,4 @@ def test_the_terminal_says_how_many_captions_stopped_being_printed(tmp_path: Pat
     )
 
     assert "Transform: duplicate-caption-suppression (fired)\n" in result.stdout
-    assert "Captions: 1 suppressed, each still printed by the paragraph below it\n" in result.stdout
+    assert "Captions: 1 suppressed; image alt text retained\n" in result.stdout

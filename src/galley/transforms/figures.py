@@ -1,22 +1,13 @@
-"""Stop printing the figure caption Pandoc derived from an alt the document already repeats.
+"""Avoid printing placeholder alt text and captions already present in the prose.
 
-An image alone in a paragraph becomes one of Pandoc's implicit figures, and the writer copies the
-image's alt text into a `<figcaption aria-hidden="true">`. The `aria-hidden` keeps a screen reader
-from hearing the words twice, having already had them as the alt; it does nothing for a panel,
-which renders the caption and then renders the document's own paragraph saying the same thing
-directly beneath it. `The Scaling Hypothesis` prints every one of its nine figures that way, and a
-reader on the device saw it before any measurement did.
-
-The alt attribute is untouched, so nothing an assistive technology reads changes -- and that is
-also why Text Preservation does not move. A built book's reader-visible text counts an image's alt
-as the fallback the device shows in its place, and `document/baseline.py` already declines to count
-Pandoc's derived caption for the same reason this pass declines to print it. Both sides hold the
-words twice before, and both hold them twice after; only the third copy on the panel goes.
+Pandoc turns a standalone Markdown image into a figure with its alt text copied into a
+visible caption. `aria-hidden` prevents double reading by assistive technology, not display.
+Keep the alt attribute and the figure itself; empty only the redundant caption.
 """
 
-from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from typing import cast
+from urllib.parse import unquote
 
 from galley.document.baseline import block_segments, inline_text
 from galley.json_reading import mapping, sequence, text
@@ -24,22 +15,17 @@ from galley.report.quantities import quantity
 
 DUPLICATE_CAPTIONS = "duplicate-caption-suppression"
 CAPTION_NOTE = (
-    "Pandoc's implicit figures copy an image's alt text into the caption, and these documents "
-    "already print those words as the paragraph that follows. Only the derived caption is "
-    "suppressed, and only where caption, alt and that paragraph are the same text once "
-    "whitespace is removed. The alt attribute is unchanged, and the words stay in the book."
+    "Suppress captions copied from alt text when the following paragraph repeats them, "
+    "or when the only text is a generic image label or the image's own filename. "
+    "The alt attribute is unchanged."
 )
-# Pandoc's empty Caption: no short caption, no blocks. The writer then emits the figure with its
-# image and no `figcaption` at all, rather than an empty one.
-EMPTY_CAPTION: list[object] = [None, []]
+IMAGE_SUFFIXES = (".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".avif")
 
 
 @dataclass(frozen=True)
 class Captions:
-    """One suppression pass: the document it produced, and every caption it stopped printing."""
-
     ast: dict[str, object]
-    suppressed: list[str] = field(default_factory=list[str])
+    suppressed: list[str]
 
     @property
     def fired(self) -> bool:
@@ -47,105 +33,99 @@ class Captions:
 
 
 def suppress_derived_captions(ast: dict[str, object]) -> Captions:
-    """Rebuild the document with an empty caption on every figure the document repeats itself."""
+    """Match siblings within their own container, including nested figures, in one walk."""
 
-    duplicates = _duplicates(ast)
-    if not duplicates:
-        return Captions(ast=ast)
-    return Captions(
-        ast=cast(dict[str, object], _rebuilt(ast, duplicates)),
-        suppressed=sorted(duplicates.values()),
-    )
+    suppressed: list[str] = []
 
-
-def derived_figure_captions(blocks: Sequence[object]) -> set[int]:
-    """Index every figure in one block sequence whose caption the next paragraph already prints.
-
-    Caption equal to alt says only that Pandoc derived the caption; the paragraph is what says
-    the document already prints those words, and both clauses are needed. `Design Graveyard` has
-    one figure that passes the first and fails the second -- a Pandoc caption over a paragraph
-    saying something else -- and nothing but the caption carries its words.
-
-    Whitespace is removed before comparing because the two copies reach the AST down different
-    paths: one straight out of an attribute, one through an HTML-to-Markdown conversion that
-    spaced its inline elements, so gwern.net writes `(LeCun 2019)` in the alt and `( LeCun 2019 )`
-    in the prose. Nothing else is relaxed. This is equality rather than similarity, so a caption
-    the paragraph merely begins, or repeats but for one word, is text the document does not carry
-    twice.
-    """
-
-    printed: set[int] = set()
-    for index, block in enumerate(blocks):
-        node = mapping(block)
-        following = mapping(blocks[index + 1]) if index + 1 < len(blocks) else {}
-        if text(node.get("t")) != "Figure" or text(following.get("t")) != "Para":
-            continue
-        content = sequence(node.get("c"))
-        images = _compact(block_segments(sequence(content[2])))
-        caption = _compact(block_segments(sequence(sequence(content[1])[1])))
-        paragraph = _compact([inline_text(sequence(following.get("c")))])
-        if images and images == caption == paragraph:
-            printed.add(index)
-    return printed
-
-
-def _compact(segments: Sequence[str]) -> str:
-    """Join one rendering with every whitespace character removed, ready to compare exactly."""
-
-    return "".join("".join(segments).split())
-
-
-def _duplicates(value: object) -> dict[int, str]:
-    """Name every figure in the tree whose caption the next paragraph prints, by node identity.
-
-    The rule reads one block sequence at a time, and a figure is a duplicate only of the sibling
-    that follows it -- a paragraph outside the figure's own container is a different part of the
-    document, whatever it says. Walking by identity rather than by index is what lets one pass
-    find figures at every depth and still rebuild exactly those nodes.
-    """
-
-    if isinstance(value, list):
-        items = cast(list[object], value)
-        # The figure's own baseline rendering is its alt text, and the caption is Pandoc's
-        # verbatim copy of that, so this is the line that stopped being printed.
-        found = {
-            id(items[index]): "".join(block_segments([items[index]]))
-            for index in derived_figure_captions(items)
-        }
-        return found | {
-            identity: caption for item in items for identity, caption in _duplicates(item).items()
-        }
-    if not isinstance(value, dict):
-        return {}
-    return {
-        identity: caption
-        for item in cast(dict[str, object], value).values()
-        for identity, caption in _duplicates(item).items()
-    }
-
-
-def _rebuilt(value: object, duplicates: dict[int, str]) -> object:
-    """Rebuild the tree, emptying the caption of each figure the pass named."""
-
-    if isinstance(value, list):
-        return [_rebuilt(item, duplicates) for item in cast(list[object], value)]
-    if not isinstance(value, dict):
+    def visit(value: object) -> object:
+        if isinstance(value, list):
+            items = cast(list[object], value)
+            changed: list[object] | None = None
+            for index, item in enumerate(items):
+                if mapping(item).get("t") == "Figure":
+                    following = items[index + 1] if index + 1 < len(items) else None
+                    replacement = figure(mapping(item), following)
+                else:
+                    replacement = visit(item)
+                if replacement is not item:
+                    if changed is None:
+                        changed = items.copy()
+                    changed[index] = replacement
+            return items if changed is None else changed
+        if isinstance(value, dict):
+            node = cast(dict[str, object], value)
+            if "t" in node:
+                content = node.get("c")
+                revised = visit(content)
+                return node if revised is content else {**node, "c": revised}
+            return {key: visit(item) for key, item in node.items()}
         return value
-    node = cast(dict[str, object], value)
-    if id(node) not in duplicates:
-        return {key: _rebuilt(item, duplicates) for key, item in node.items()}
-    content = sequence(node.get("c"))
-    emptied: list[object] = [content[0], EMPTY_CAPTION, _rebuilt(content[2], duplicates)]
-    return {**node, "c": emptied}
+
+    def figure(node: dict[str, object], following: object) -> object:
+        content = sequence(node.get("c"))
+        if len(content) != 3:
+            return node
+        attrs, caption, body = content
+        label = _redundant(caption, body, following)
+        if label:
+            suppressed.append(label)
+            empty: list[object] = [None, []]
+            return {**node, "c": [attrs, empty, visit(body)]}
+        return visit(node)
+
+    rebuilt = mapping(visit(ast))
+    return Captions(rebuilt if suppressed else ast, sorted(suppressed))
+
+
+def _only_inline(blocks: object, kind: str) -> dict[str, object]:
+    items = sequence(blocks)
+    block = mapping(items[0]) if len(items) == 1 else {}
+    inlines = sequence(block.get("c")) if block.get("t") == "Plain" else []
+    inline = mapping(inlines[0]) if len(inlines) == 1 else {}
+    return inline if inline.get("t") == kind else {}
+
+
+def _placeholder(caption: object, body: object) -> str | None:
+    """Require a literal copy. Formatting, links and footnotes are editorial content."""
+
+    word = _only_inline(caption, "Str")
+    label = text(word.get("c"))
+    image = sequence(_only_inline(body, "Image").get("c"))
+    if not label or len(image) != 3 or image[1] != [word]:
+        return None
+    if label.casefold() in {"image", "img"}:
+        return label
+    target = sequence(image[2])
+    src = text(target[0]) if target else None
+    if src and label.casefold().endswith(IMAGE_SUFFIXES):
+        name = unquote(src.partition("?")[0].partition("#")[0].rsplit("/", 1)[-1])
+        if label == name:
+            return label
+    return None
+
+
+def _redundant(caption: object, body: object, following: object) -> str | None:
+    parts = sequence(caption)
+    if len(parts) != 2 or parts[0] is not None:
+        return None
+    if label := _placeholder(parts[1], body):
+        return label
+
+    # Spacing around inline elements may differ after HTML extraction. A paragraph
+    # that merely begins with the same words is not a duplicate.
+    paragraph = mapping(following)
+    if paragraph.get("t") != "Para":
+        return None
+    printed = "".join(block_segments(sequence(parts[1])))
+    compact = "".join(printed.split())
+    if not compact or compact != "".join(inline_text(sequence(paragraph.get("c"))).split()):
+        return None
+    images = "".join(block_segments(sequence(body)))
+    return printed if compact == "".join(images.split()) else None
 
 
 def caption_transform(captions: Captions) -> dict[str, object]:
-    """State how many derived captions stopped being printed, and what each of them said.
-
-    Named rather than counted, for the same reason a dropped raw payload is: a reader who finds a
-    caption missing needs to be able to check that the one that went is the one the paragraph
-    beneath the image already carried.
-    """
+    """Keep every omitted caption in the report, not just a count."""
 
     return {
         "name": DUPLICATE_CAPTIONS,
