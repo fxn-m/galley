@@ -69,6 +69,23 @@ def test_a_long_heading_no_longer_makes_a_book_refuse_its_own_navigation(tmp_pat
     assert bounding(report)["fired"] is True
 
 
+def test_x4_reserves_the_writer_path_within_the_95_usable_bytes(tmp_path: Path) -> None:
+    # The longest allowed prefix, text/ch00000.xhtml#, accounts for 19 of those bytes.
+    fits = "a" * 76
+    longer = fits + "b"
+    body = f"# First {{#{fits}}}\n\n[See next](#{longer}).\n\n# Next {{#{longer}}}\n\n{PROSE}"
+    journey = prepare(tmp_path, write_markdown(tmp_path / "budget.md", body))
+
+    record = bounding(journey.report)
+    assert record["budget"]["value"] == 76
+    assert list(record["rewritten"]) == [longer]
+    book = PreparedEpub(journey.output)
+    first, second = book.navigation_anchors()
+    assert first[0].endswith(f"#{fits}")
+    assert second[0].endswith(f"#{record['rewritten'][longer]}")
+    assert journey.report["artifact"]["links"]["dead"] == []
+
+
 def test_a_long_title_with_no_heading_of_its_own_gets_one_galley_named(tmp_path: Path) -> None:
     """Pandoc synthesises a section from the stated title and slugs that, so there is nothing in
     the document to bound. The heading it would have written is written explicitly instead."""

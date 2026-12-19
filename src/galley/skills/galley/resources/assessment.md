@@ -50,7 +50,7 @@ Keep each unchanged and reference it by hash or id.
   "report_path": "workspace/ready/evidence/6b1e/report.json",
   "report_sha256": "3f8a1d94c2be07a5518d6e4b0cf39a72d15b8e6034ca7f92be1d05c8a4739e16",
   "artifact_sha256": "b7042c9e58fd13a6e0c47b825da916f3c8e02b57d94a1f6308cbe27d54a9f81b",
-  "profile": { "id": "x4-crosspoint", "profile_version": "0.4.0" },
+  "profile": { "id": "x4-crosspoint", "profile_version": "0.5.0" },
   "worklist": [
     { "source": "observation", "name": "diagram-text-legibility", "owner": "agent" },
     { "source": "interlock", "name": "link-stripping", "owner": "agent" }

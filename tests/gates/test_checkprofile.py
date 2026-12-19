@@ -29,7 +29,7 @@ def test_committed_profile_is_valid() -> None:
 
 def test_a_profile_version_can_begin_independently_of_the_schema_version(tmp_path: Path) -> None:
     profile = copy_profile(tmp_path)
-    replace(profile / "profile.yaml", "profile_version: 0.4.0", "profile_version: 1.0.0")
+    replace(profile / "profile.yaml", "profile_version: 0.5.0", "profile_version: 1.0.0")
 
     assembled = assemble_profile(profile / "profile.yaml")
 

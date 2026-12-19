@@ -81,7 +81,7 @@ def test_report_schema_requires_quantity_basis_and_projected_relation() -> None:
             "measurement": measurement,
             "enforced_limit": None,
             "observed_limit": None,
-            "profile_version": "0.4.0",
+            "profile_version": "0.5.0",
         }
     ]
 
@@ -162,7 +162,7 @@ def test_refusal_schema_rejects_unwrapped_numeric_facts(field: str) -> None:
             "requested": "missing",
             "resolved": False,
             "id": "x4-crosspoint",
-            "profile_version": "0.4.0",
+            "profile_version": "0.5.0",
             "observed_software": {
                 "kind": "firmware",
                 "observed_at": "2026-08-17",
@@ -197,7 +197,7 @@ def test_unknown_profile_refusal_requires_an_unresolved_profile() -> None:
         "requested": "x4-crosspoint",
         "resolved": True,
         "id": "x4-crosspoint",
-        "profile_version": "0.4.0",
+        "profile_version": "0.5.0",
         "observed_software": {
             "kind": "firmware",
             "observed_at": "2026-08-17",

@@ -17,7 +17,7 @@ def test_a_resolved_report_names_observed_reader_software_generically() -> None:
             "operating_system": None,
             "version": "1.4.1",
         },
-        "profile_version": "0.4.0",
+        "profile_version": "0.5.0",
         "requested": "x4-crosspoint",
         "resolved": True,
     }

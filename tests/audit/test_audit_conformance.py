@@ -151,7 +151,7 @@ def test_the_package_validity_non_requirement_sits_beside_the_result(
     assert conformance["non_requirements"] == [
         {
             "id": "package-validity",
-            "profile_version": "0.4.0",
+            "profile_version": "0.5.0",
             "rationale": (
                 "The device imposes no validity gate, so an EPUBCheck failure must never be "
                 'read as "this book will not open". Galley still runs EPUBCheck and reports its '

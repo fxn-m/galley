@@ -184,7 +184,7 @@ def test_human_output_names_every_transform_and_the_published_artifact(tmp_path:
 
     assert (result.returncode, result.stderr) == (0, "")
     assert result.stdout.startswith("prepare: completed\n")
-    assert "Preparation: 12 transforms, 5 fired; Canonical Document unchanged\n" in result.stdout
+    assert "Preparation: 13 transforms, 5 fired; Canonical Document unchanged\n" in result.stdout
     assert "Transform: document-title (fired)\n" in result.stdout
     assert "Transform: document-author (fired)\n" in result.stdout
     assert "Transform: document-language (fired)\n" in result.stdout
@@ -192,6 +192,7 @@ def test_human_output_names_every_transform_and_the_published_artifact(tmp_path:
     assert "Transform: note-conversion (no-op)\n" in result.stdout
     assert "Transform: duplicate-caption-suppression (no-op)\n" in result.stdout
     assert "Transform: callout-title-emphasis (no-op)\n" in result.stdout
+    assert "Transform: list-marker-alignment (no-op)\n" in result.stdout
     assert "Transform: raw-html-balance (no-op)\n" in result.stdout
     assert "Transform: identifier-bounding (no-op)\n" in result.stdout
     assert "Transform: image-preparation (fired)\n" in result.stdout

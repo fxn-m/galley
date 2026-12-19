@@ -11,6 +11,10 @@ activation:
     value: true
     justified_by: link-slots-are-per-screen
     device_judged: true
+  inline_list_leads:
+    value: true
+    justified_by: loose-list-items-break-below-the-marker
+    device_judged: true
   cover_wrapper:
     value: xhtml-img
     justified_by: cover-reads-from-opf

@@ -54,7 +54,7 @@ def test_public_invocations_list_available_profiles_as_stable_json(command: list
                 "operating_system": None,
                 "version": "1.4.1",
             },
-            "profile_version": "0.4.0",
+            "profile_version": "0.5.0",
             "reader": "CrossPoint",
         },
     ]
@@ -64,7 +64,7 @@ def test_public_invocations_list_available_profiles_as_stable_json(command: list
     expected_human = (
         "kindle-ios-personal-documents: iPhone 15 Pro / "
         "Kindle for iOS (profile 0.3.0, application 7.65 on iOS 26.6)\n"
-        "x4-crosspoint: Xteink X4 / CrossPoint (profile 0.4.0, firmware 1.4.1)\n"
+        "x4-crosspoint: Xteink X4 / CrossPoint (profile 0.5.0, firmware 1.4.1)\n"
     )
     assert human_results.stdout == expected_human
 
@@ -90,7 +90,7 @@ def test_public_invocations_show_one_assembled_profile_as_json(command: list[str
         "software",
     }
     assert profile["schema"] == "galley/device-profile/2"
-    assert profile["profile_version"] == "0.4.0"
+    assert profile["profile_version"] == "0.5.0"
     assert [item["id"] for item in profile["requirements"]] == [
         "recorded-links-per-block",
         "footnote-href-length",
@@ -102,21 +102,22 @@ def test_public_invocations_show_one_assembled_profile_as_json(command: list[str
     ]
     assert [item["id"] for item in profile["non_requirements"]] == ["package-validity"]
     assert len(profile["behaviour"]) == 9
-    assert len(profile["activation"]) == 8
+    assert len(profile["activation"]) == 9
     assert len(profile["observations"]) == 13
 
     href_requirement = profile["requirements"][1]
-    assert href_requirement["limit"]["enforced"] == 96
-    assert profile["software"]["queued_changes"] == [
-        {
-            "commit": "1582e70e",
-            "constant": "FOOTNOTE_HREF_LEN",
-            "from": 96,
-            "landed": "2026-08-09",
-            "note": "Unreleased main; a reason to re-check, never a profile value.",
-            "to": 256,
-        }
-    ]
+    assert href_requirement["limit"]["enforced"] == 95
+    assert any(
+        claim.get("source_tag") == "1.4.1"
+        and claim["ref"].endswith("ChapterHtmlSlimParser.cpp#L758-L759")
+        for claim in href_requirement["provenance"]
+    )
+    software = profile["software"]
+    assert software["version"] == "1.4.1"
+    assert software["latest_release"] == "2.1.0"
+    assert software["latest_release_reviewed"] is False
+    assert "FootnoteEntry.h" in software["latest_release_reviewed_fragments"]
+    assert software["queued_changes"] == []
     retracted_claims = [
         claim
         for requirement in profile["requirements"]
@@ -127,10 +128,10 @@ def test_public_invocations_show_one_assembled_profile_as_json(command: list[str
     assert (human_results.returncode, human_results.stderr) == (0, "")
     expected_human = (
         "x4-crosspoint: Xteink X4 / CrossPoint\n"
-        "Profile 0.4.0; observed firmware 1.4.1\n"
+        "Profile 0.5.0; observed firmware 1.4.1\n"
         "Requirements: 7; non-requirements: 1\n"
-        "Device Behaviour: 9; activations: 8; observations: 13\n"
-        "Firmware rechecks: 1\n"
+        "Device Behaviour: 9; activations: 9; observations: 13\n"
+        "Firmware rechecks: 0\n"
     )
     assert human_results.stdout == expected_human
 

@@ -246,11 +246,11 @@ def test_prepare_refuses_every_measured_navigation_boundary_but_accepts_its_limi
 def test_prepare_can_no_longer_breach_the_href_limit_at_all(tmp_path: Path) -> None:
     """The other refusing navigation requirement has no `prepare` case above, and that is the
     point rather than an omission. Galley bounds every identifier it hands the writer, so a
-    heading that would once have produced a 97-byte navigation href now produces one inside the
+    heading that would once have produced a 96-byte navigation href now produces one inside the
     limit and the book is built. `audit` still measures a foreign artifact that breaches it, which
     is where the requirement is now exercised against real over-limit bytes."""
 
-    over_limit = "a" * (97 - len("text/ch001.xhtml#"))
+    over_limit = "a" * (96 - len("text/ch001.xhtml#"))
     document = f"# Target {{#{over_limit}}}\n\nA [note](#{over_limit}).\n"
     source = write_markdown(tmp_path / "bounded-0.md", document)
     output = tmp_path / "bounded-0.epub"
@@ -259,5 +259,5 @@ def test_prepare_can_no_longer_breach_the_href_limit_at_all(tmp_path: Path) -> N
     assert (result.returncode, result.stderr) == (0, "")
     report = json.loads(result.stdout)
     measured = report["artifact"]["links"]["maximum_recorded_href_bytes"]["value"]
-    assert measured <= 96
+    assert measured <= 95
     assert report["artifact"]["links"]["dead"] == []

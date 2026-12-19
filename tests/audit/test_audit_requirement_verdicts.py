@@ -72,15 +72,18 @@ def test_the_recorded_link_ceiling_is_evaluated_at_its_exact_boundary(tmp_path: 
 
 
 def test_the_footnote_href_ceiling_is_evaluated_at_its_exact_boundary(tmp_path: Path) -> None:
-    def link(length: int) -> str:
-        return f'<p id="start"><a href="#{"a" * (length - 1)}">note</a></p>'
+    def link(target: str) -> str:
+        return f'<p id="{target}"><a href="#{target}">note</a></p>'
 
-    at_limit = linked(tmp_path, link(96), "href-96.epub")
-    over_limit = linked(tmp_path, link(97), "href-97.epub")
+    # The hash plus 47 two-byte characters leaves just enough room for the terminator.
+    target = "é" * 47
+    at_limit = linked(tmp_path, link(target), "href-95.epub")
+    over_limit = linked(tmp_path, link(target + "a"), "href-96.epub")
 
     assert verdicts(at_limit)["footnote-href-length"] == "true"
+    assert requirement(at_limit, "footnote-href-length")["measurement"]["value"] == 95
     assert verdicts(over_limit)["footnote-href-length"] == "false"
-    assert requirement(over_limit, "footnote-href-length")["measurement"]["value"] == 97
+    assert requirement(over_limit, "footnote-href-length")["measurement"]["value"] == 96
 
 
 def test_an_artifact_without_recorded_links_is_not_applicable(tmp_path: Path) -> None:
@@ -158,7 +161,7 @@ def test_failure_mode_authority_and_limits_travel_with_every_result(tmp_path: Pa
     entry = requirement(report, "recorded-links-per-block")
     assert entry["failure_mode"] == "crash"
     assert entry["authority"] == "refuse"
-    assert entry["profile_version"] == "0.4.0"
+    assert entry["profile_version"] == "0.5.0"
     assert entry["enforced_limit"] == {
         "basis": "reported",
         "unit": "recorded links",

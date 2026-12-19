@@ -1,9 +1,7 @@
 """Build the private working copy preparation hands to the writer, and record what it did.
 
-The fixed order runs strip links, then convert notes, then prepare images and cover, all on a
-working copy. The persisted Canonical Document stays as parsed, so
-every transform here rebuilds rather than edits, and each returns the Report record that says
-whether it fired and why.
+The persisted Canonical Document stays as parsed, so every transform here rebuilds rather
+than edits, and each returns the Report record that says whether it fired and why.
 """
 
 from dataclasses import dataclass
@@ -29,6 +27,7 @@ from galley.transforms.figures import caption_transform, suppress_derived_captio
 from galley.transforms.identifiers import bound_identifiers, identifier_transform
 from galley.transforms.raw_html import balance_raw_html, raw_html_transform
 from galley.transforms.links import link_transform, strip_links
+from galley.transforms.list_markers import INLINE_LIST_LEADS, align_list_markers, list_transform
 from galley.transforms.notes import (
     FOOTNOTE_BACKLINKS,
     ONE_FILE_PER_NOTE,
@@ -75,10 +74,9 @@ def working_copy(
 ) -> WorkingCopy:
     """Apply every Device Profile transform to a copy of the retained Canonical Document.
 
-    Stripping must come first: once the notes are converted, every reference is a cross-file
-    in-book link indistinguishable from a
-    cross-reference, so a stripping pass running afterwards would eat exactly the links the
-    conversion just created.
+    Stripping must precede note conversion: once the notes are converted, every reference is a
+    cross-file in-book link indistinguishable from a cross-reference, so a stripping pass running
+    afterwards would eat exactly the links the conversion just created.
 
     The measurement the reading already took supplies both counted zeros the interlock turns on —
     the document's own identifiers and its recognised notes — so nothing walks this
@@ -97,14 +95,17 @@ def working_copy(
     document the Preservation Baseline is rendered from, rather than one four passes have already
     rewritten. Callout emphasis runs beside it and for the same reason: it matches an exact
     nesting of divs the extractor emits, and every pass after it is one that could have moved a
-    node out of that shape.
+    node out of that shape. List alignment likewise checks the original paragraph structure
+    before stripping and note conversion can turn complex content into ordinary text or links.
     """
 
     captions = suppress_derived_captions(cast(dict[str, object], document["pandoc"]))
     callouts = emphasise_callout_titles(captions.ast)
-    ast = callouts.ast
+    lists = align_list_markers(
+        callouts.ast, activated=activation(profile, INLINE_LIST_LEADS) is True
+    )
     stripping = strip_links(
-        ast,
+        lists.ast,
         rule=profile_counting_rule(profile, RECORDED_LINKS_PER_BLOCK),
         identifiers=reading.identifiers,
         notes=reading.notes,
@@ -137,6 +138,7 @@ def working_copy(
         transforms=[
             caption_transform(captions),
             callout_transform(callouts),
+            list_transform(profile, lists),
             link_transform(profile, stripping),
             note_transform(profile, conversion),
             raw_html_transform(balance),

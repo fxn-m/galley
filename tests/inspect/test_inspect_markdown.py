@@ -162,7 +162,7 @@ def test_human_inspect_output_renders_the_same_report(tmp_path: Path) -> None:
 
     expected = (
         "inspect: completed\n"
-        "Profile: x4-crosspoint 0.4.0 (firmware 1.4.1)\n"
+        "Profile: x4-crosspoint 0.5.0 (firmware 1.4.1)\n"
         f"Source: {source.resolve()} (markdown, utf-8)\n"
         f"Bytes: {len(original)}; sha256 {sha256(original).hexdigest()}\n"
         'Canonical Document: "Retained Evidence" by Ada Lovelace\n'

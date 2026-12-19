@@ -144,7 +144,7 @@ def test_human_audit_output_describes_the_same_result(tmp_path: Path) -> None:
 
     expected = (
         "audit: completed\n"
-        "Profile: x4-crosspoint 0.4.0 (firmware 1.4.1)\n"
+        "Profile: x4-crosspoint 0.5.0 (firmware 1.4.1)\n"
         f"Artifact: {book.resolve()}\n"
         f"Bytes: {book.stat().st_size}; sha256 {before}\n"
         f"Package: {PACKAGE_PATH} (EPUB 3.0)\n"
@@ -245,7 +245,7 @@ def test_human_refusal_output_shows_the_facts_measured_before_stopping(tmp_path:
 
     expected = (
         "audit: refused\n"
-        "Profile: x4-crosspoint 0.4.0 (firmware 1.4.1)\n"
+        "Profile: x4-crosspoint 0.5.0 (firmware 1.4.1)\n"
         "Boundary: unreadable-artifact\n"
         "Artifact written: no\n"
         f"Bytes: {len(original)}; sha256 {sha256(original).hexdigest()}\n"

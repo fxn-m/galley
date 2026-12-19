@@ -64,7 +64,7 @@ def test_built_distribution_exposes_profiles_and_reports(tmp_path: Path) -> None
     profile = json.loads(output)
     assert profile["schema"] == "galley/device-profile/2"
     assert profile["id"] == "x4-crosspoint"
-    assert profile["profile_version"] == "0.4.0"
+    assert profile["profile_version"] == "0.5.0"
     assert "parts" not in profile
 
     source = tmp_path / "unread.md"
@@ -146,7 +146,7 @@ def test_source_and_wheel_discover_the_same_complete_profile_set(tmp_path: Path)
     manifest = second / "profile.yaml"
     text = manifest.read_text(encoding="utf-8")
     text = text.replace("id: x4-crosspoint", "id: synthetic-crosspoint", 1)
-    text = text.replace("profile_version: 0.4.0", "profile_version: 1.0.0", 1)
+    text = text.replace("profile_version: 0.5.0", "profile_version: 1.0.0", 1)
     _ = manifest.write_text(text, encoding="utf-8")
 
     source_environment = os.environ.copy()
@@ -183,7 +183,7 @@ def test_source_and_wheel_discover_the_same_complete_profile_set(tmp_path: Path)
     assert [(profile["id"], profile["profile_version"]) for profile in source_profiles] == [
         ("kindle-ios-personal-documents", "0.3.0"),
         ("synthetic-crosspoint", "1.0.0"),
-        ("x4-crosspoint", "0.4.0"),
+        ("x4-crosspoint", "0.5.0"),
     ]
 
 

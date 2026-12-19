@@ -47,8 +47,8 @@ repeat suspect pages at a different text size on the same book.
 - **Navigation:** jump to a nested heading, then follow the last note on a crowded screen.
   Compare its number and use a short **Back** press to return. On 1.4.1 and 2.1.0, only 16 note
   entries fit per rendered screen; other internal links compete. For a wrong landing on 1.4.1,
-  check the complete in-text `path#fragment`: 96 UTF-8 bytes can pass Galley but truncate on
-  that firmware. Prefer at most 95 bytes there. This isn't a contents-menu limit.
+  check the complete in-text `path#fragment`: the 1.4.1 parser can truncate it after 95 UTF-8
+  bytes. Galley uses that budget for all recorded links, including the contents menu.
 
 ## Record an X4 read
 
@@ -69,7 +69,7 @@ Keep disagreements; leave the Report, assessment and Delivery Record untouched.
   "report_sha256": "3f8a1d94c2be07a5518d6e4b0cf39a72d15b8e6034ca7f92be1d05c8a4739e16",
   "delivery_record_id": "0f5c7a2e91d4",
   "assessment_sha256": null,
-  "profile": { "id": "x4-crosspoint", "profile_version": "0.4.0" },
+  "profile": { "id": "x4-crosspoint", "profile_version": "0.5.0" },
   "firmware": "1.4.1",
   "optimize_disabled": true,
   "observations": [

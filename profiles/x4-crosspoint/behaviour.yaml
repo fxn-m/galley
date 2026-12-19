@@ -62,11 +62,9 @@ behaviour:
     firmware: "1.4.1"
     date: "2026-08-21"
     # Read on real hardware by a reader who identified both groups without knowing the markup
-    # differed: two of two loose items wrong and twelve of twelve tight items right. Galley
-    # transforms nothing on this evidence -- a loose list
-    # is a real distinction in the source, and flattening one to please a firmware would edit
-    # the author's document to fix the reader's.
-    justifies: []
+    # differed: two of two loose items wrong and twelve of twelve tight items right.
+    # This supports changing the lead only, not merging paragraphs or replacing list markers.
+    justifies: [inline_list_leads]
   - id: panel-geometry
     claim: The panel raster is 480 by 800 pixels.
     kind: spec-document
