@@ -12,7 +12,12 @@ from hashlib import sha256
 from pathlib import Path
 
 from galley.profile.compatibility import Verdict
-from galley.images.normalisation import ImageRule, image_rule, needs_rotation, normalise
+from galley.images.normalisation import (
+    ImageRule,
+    image_rule,
+    needs_rotation,
+    normalise,
+)
 from galley.images.support import device_support
 from galley.images.measurement import ImageMeasurement, measure_image
 from galley.images.resolution import ResourceOrigin, resolved_bytes
@@ -23,6 +28,7 @@ EXTENSIONS = {"image/jpeg": ".jpg", "image/png": ".png"}
 PNG_EXTENSION = ".png"
 
 REASONS = {
+    "existing-cover": "source declares a cover; use --replace-cover only to replace it",
     "missing-resource": "the referenced file does not exist",
     "unreadable-resource": "the referenced file could not be read",
     "unfetchable-resource": "the referenced resource could not be retrieved from the page",
@@ -67,6 +73,12 @@ class PackagedResource:
     preview_source: Path | None = None
 
 
+@dataclass(frozen=True)
+class ResourceFailure:
+    reason: str
+    detail: str = ""
+
+
 @dataclass
 class ResourcePreparation:
     """One image pass's resolution, profile rules and content-based resource reuse.
@@ -92,11 +104,12 @@ class ResourcePreparation:
         if isinstance(resolved, str):
             return resolved
         result = self.hold(resolved.data, resolved.display, name)
-        if isinstance(result, PackagedResource):
-            self.resolved[src] = result
+        if isinstance(result, ResourceFailure):
+            return result.reason
+        self.resolved[src] = result
         return result
 
-    def hold(self, data: bytes, display: str, name: str) -> PackagedResource | str:
+    def hold(self, data: bytes, display: str, name: str) -> PackagedResource | ResourceFailure:
         digest = sha256(data).hexdigest()
         if digest in self.prepared:
             # Same bytes under another name: share the work, not the source attribution.
@@ -110,9 +123,8 @@ class ResourcePreparation:
             workspace=self.workspace,
             name=name,
         )
-        if isinstance(resource, str):
-            return resource
-        self.prepared[digest] = resource
+        if isinstance(resource, PackagedResource):
+            self.prepared[digest] = resource
         return resource
 
 
@@ -125,12 +137,12 @@ def _packaged_bytes(
     rule: ImageRule,
     workspace: Path,
     name: str,
-) -> PackagedResource | str:
+) -> PackagedResource | ResourceFailure:
     """Measure and package bytes already in hand, or name the reason they produced none."""
 
     measurement = measure_image(data)
     if measurement.media_type is None:
-        return "unmeasurable-bytes"
+        return ResourceFailure("unmeasurable-bytes")
     support = device_support(profile, measurement)
     fits = rule.fits(measurement)
     stated = _stated(rule, measurement, support, fits=fits)
@@ -149,7 +161,10 @@ def _packaged_bytes(
         )
     transformed = normalise(data, measurement, rule, workspace / name)
     if transformed.data is None or transformed.measurement is None:
-        return transformed.reason or "decode-failure"
+        return ResourceFailure(
+            transformed.reason or "decode-failure",
+            transformed.renderer.detail if transformed.renderer else "",
+        )
     packaged = _written(
         transformed.data,
         workspace / f"{name}{PNG_EXTENSION}",

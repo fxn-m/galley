@@ -17,7 +17,15 @@ EXTRACTION_NAME = "extraction.html"
 PREVIEWS_NAME = "previews"
 STAGE = "evidence-output"
 
-EVIDENCE_NAMES = (REPORT_NAME, CANONICAL_NAME, BASELINE_NAME, EXTRACTION_NAME, PREVIEWS_NAME)
+ARTWORK_NAME = "cover.svg"
+EVIDENCE_NAMES = (
+    REPORT_NAME,
+    CANONICAL_NAME,
+    BASELINE_NAME,
+    EXTRACTION_NAME,
+    PREVIEWS_NAME,
+    ARTWORK_NAME,
+)
 
 Boundary = Literal["output-exists", "internal-error"]
 
@@ -64,6 +72,8 @@ class EvidenceBundle:
     evidence of the attempt before it; nothing published as Ready ever is.
     """
 
+    artwork: bytes | None = None
+
     @property
     def report(self) -> Path:
         """Name the Report file this directory owns."""
@@ -87,6 +97,8 @@ class EvidenceBundle:
             planned.append(self.directory / BASELINE_NAME)
         if self.extraction is not None:
             planned.append(self.directory / EXTRACTION_NAME)
+        if self.artwork is not None:
+            planned.append(self.directory / ARTWORK_NAME)
         planned.extend(self.directory / PREVIEWS_NAME / name for name in self.previews)
         return planned
 
@@ -158,6 +170,8 @@ def _planned(bundle: EvidenceBundle) -> list[tuple[Path, bytes]]:
         planned.append((written / BASELINE_NAME, bundle.baseline.encode("utf-8")))
     if bundle.extraction is not None:
         planned.append((written / EXTRACTION_NAME, bundle.extraction.encode("utf-8")))
+    if bundle.artwork is not None:
+        planned.append((written / ARTWORK_NAME, bundle.artwork))
     planned.extend(
         (written / PREVIEWS_NAME / name, payload)
         for name, payload in sorted(bundle.previews.items())

@@ -51,6 +51,7 @@ def accepted_repair(
     profile: dict[str, object],
     source: str,
     kind: str,
+    protect_cover: bool = False,
 ) -> Repair | ReportAssembly:
     """Validate all three Repair Inputs and tie them to this preparation, or refuse saying why.
 
@@ -84,6 +85,17 @@ def accepted_repair(
     if not isinstance(title_source, str):
         return title_source
     canonical = mapping(inspection.get("canonical_document"))
+    if (
+        protect_cover
+        and canonical.get("has_cover_image") is True
+        and "cover-image" not in mapping(mapping(document.get("pandoc")).get("meta"))
+    ):
+        return report.refuse(
+            boundary=MISMATCH,
+            stage=REPAIR_STAGE,
+            summary="The inspected source declares a cover. Use --replace-cover to replace it.",
+            fact={"reason": "existing-cover"},
+        )
     return Repair(
         document=document,
         baseline=baseline,

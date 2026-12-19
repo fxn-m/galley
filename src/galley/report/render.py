@@ -171,6 +171,8 @@ def _cover_line(images: dict[str, object]) -> str:
         author = cover.get("author")
         attribution = "" if author is None else f" by {author}"
         return f'Cover: Default Cover, "{cover["title"]}"{attribution}\n'
+    if origin == "cover-artwork":
+        return "Cover: supplied SVG artwork\n"
     if origin == "source-cover-image":
         return "Cover: source cover-image\n"
     return ""

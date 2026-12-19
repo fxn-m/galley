@@ -55,6 +55,12 @@ def prepare_artifact(
         Path | None,
         typer.Option("--evidence-dir", help="Place the companion evidence directory."),
     ] = None,
+    cover: Annotated[
+        Path | None, typer.Option("--cover", help="Use a local profile-sized SVG as the cover.")
+    ] = None,
+    replace_cover: Annotated[
+        bool, typer.Option("--replace-cover", help="Allow --cover to replace a source cover.")
+    ] = False,
     expected_missing_tokens: Annotated[
         Path | None,
         typer.Option("--expected-missing-tokens", help="Declare allowed missing token counts."),
@@ -82,11 +88,15 @@ def prepare_artifact(
     """
 
     # Register the CLI without loading the full EPUB and raster pipeline for other commands.
+    from galley.images.artwork import Artwork
     from galley.workflows.prepare import Preparation, prepare_source
     from galley.workflows.repair_inputs import IncompleteRepair, command_inputs, repair_inputs
 
     require_format(brief=brief, as_json=as_json)
     _require_one_mode(output, ready=ready, overwrite=overwrite, evidence_dir=evidence_dir)
+    if replace_cover and cover is None:
+        raise typer.BadParameter("requires --cover", param_hint="--replace-cover")
+    artwork = Artwork(cover, replace_cover) if cover is not None else None
     try:
         repair = repair_inputs(inspection_report, canonical_document, preservation_baseline)
     except IncompleteRepair as error:
@@ -112,6 +122,7 @@ def prepare_artifact(
             expected_missing_tokens=expected_missing_tokens,
             expected_source_hash=expected_source_hash,
             repair=repair,
+            artwork=artwork,
             run=run,
         )
     emit(
@@ -124,7 +135,7 @@ def prepare_artifact(
         run=run,
         evidence=_bundle(preparation, home, evidence),
         artifact=preparation.publication,
-        additional_inputs=command_inputs(expected_missing_tokens, repair),
+        additional_inputs=command_inputs(expected_missing_tokens, repair, artwork),
     )
 
 
@@ -188,4 +199,5 @@ def _evidence(
         preparation.previews,
         staged=staged,
         replaceable=replaceable,
+        artwork=preparation.artwork,
     )

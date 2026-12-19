@@ -30,7 +30,7 @@ from galley.document.facts import (
     source_observations,
     source_reading,
 )
-from galley.json_reading import sequence
+from galley.json_reading import mapping, sequence
 from galley.release_data import pinned_pandoc_version
 from galley.profile.compatibility import evaluate_requirements
 from galley.report.envelope import ReportAssembly
@@ -181,6 +181,7 @@ def canonical_facts(
     return {
         **survey_facts(survey),
         "author": document["author"],
+        "has_cover_image": "cover-image" in mapping(ast.get("meta")),
         "blocks": quantity(len(sequence(ast.get("blocks"))), "blocks"),
         "pandoc_api_version": api_version(ast),
         "preservation_baseline": {

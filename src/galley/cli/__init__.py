@@ -11,6 +11,7 @@ from typing import Annotated
 import typer
 
 from galley import __version__
+from galley.cli.cover import cover_app
 from galley.cli.delivery import register as register_delivery
 from galley.cli.profiles import register as register_profiles
 from galley.cli.skills import register as register_skills
@@ -56,6 +57,7 @@ def main() -> None:
     app(prog_name="galley")
 
 
+app.add_typer(cover_app, name="cover")
 register_profiles(app)
 register_sources(app)
 register_workspace(app)

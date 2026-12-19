@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import cast
 
 from galley.document.ast_reading import SourceMeasurement
+from galley.images.artwork import Artwork
 from galley.images.facts import image_transform
 from galley.json_reading import integer
 from galley.report.quantities import amount, group
@@ -73,6 +74,7 @@ def working_copy(
     workspace: Path,
     title: str,
     author: str | None,
+    artwork: Artwork | None = None,
 ) -> WorkingCopy:
     """Apply every Device Profile transform to a copy of the retained Canonical Document.
 
@@ -138,6 +140,7 @@ def working_copy(
     images = prepare_images(
         bounding.ast,
         has_images="Image" in constructors,
+        artwork=artwork,
         profile=profile,
         origin=origin,
         workspace=workspace,

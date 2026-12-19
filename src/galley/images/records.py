@@ -12,6 +12,7 @@ from typing import cast
 
 from galley.json_reading import mapping, sequence, text
 from galley.images.normalisation import pillow_versions
+from galley.images.artwork import ARTWORK
 from galley.images.cover import cover_mismatch
 from galley.images.preparation import IMAGE_STAGE, ImagePreparation
 from galley.images.references import ImageReference
@@ -44,7 +45,7 @@ def image_refusal(report: ReportAssembly, preparation: ImagePreparation) -> Repo
     """
 
     summary = "; ".join(
-        f"{failure.src} ({REASONS.get(failure.reason, failure.reason)})"
+        f"{failure.src} ({failure.detail or REASONS.get(failure.reason, failure.reason)})"
         for failure in preparation.failures
     )
     return report.refuse(
@@ -160,6 +161,8 @@ def _unmapped_reason(
     if resource is None:
         return "absent-resource"
     if reference.cover:
+        if reference.origin == ARTWORK and resource.get("referenced") is not True:
+            return "unreferenced-resource"
         return cover_mismatch(resource)
     return None if resource.get("referenced") is True else "unreferenced-resource"
 

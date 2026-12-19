@@ -44,6 +44,7 @@ class Preparation:
     """
     previews: dict[str, bytes] = field(default_factory=dict[str, bytes])
     """Deterministic image previews, which a refused run retains as diagnostic evidence too."""
+    artwork: bytes | None = None
 
     def __post_init__(self) -> None:
         """Validate the final Report when a preparation crosses its workflow seam."""

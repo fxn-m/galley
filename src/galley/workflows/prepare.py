@@ -16,6 +16,7 @@ from hashlib import sha256
 from pathlib import Path
 
 from galley.document.preservation import read_expected_missing
+from galley.images.artwork import Artwork
 from galley.images.resources import ResourceOrigin
 from galley.locations import display_path
 from galley.output.destinations import destination_refusal
@@ -25,6 +26,7 @@ from galley.sources import ARTICLE_URL, MARKDOWN, SourceKind, local_path
 from galley.workflows.article import read_article
 from galley.workflows.inspect import ACQUISITION_STAGE, read_markdown, source_digest
 from galley.workflows.packaged import packaged
+from galley.workflows.parsed import Inspection
 from galley.workflows.refusals import Preparation
 from galley.workflows.repair_inputs import RepairInputs, command_inputs
 from galley.workflows.repaired import Repair, accepted_repair, repaired_inspection
@@ -44,6 +46,7 @@ def prepare_source(
     expected_missing_tokens: Path | None,
     expected_source_hash: str | None = None,
     repair: RepairInputs | None = None,
+    artwork: Artwork | None = None,
     run: ReportRun,
 ) -> Preparation:
     """Refuse the source kind and every destination before any expensive work begins.
@@ -64,7 +67,7 @@ def prepare_source(
         protected,
         evidence,
         overwrite=overwrite,
-        additional_inputs=command_inputs(expected_missing_tokens, repair),
+        additional_inputs=command_inputs(expected_missing_tokens, repair, artwork),
     )
     if refusal is not None:
         return Preparation(refusal)
@@ -85,57 +88,26 @@ def prepare_source(
     if expected_source_hash is not None and routed.id != MARKDOWN:
         return Preparation(_no_source_bytes(report, source, routed, expected_source_hash))
     if repair is not None:
-        return prepare_repaired(
-            profile,
-            source,
+        accepted = accepted_repair(
+            report,
             repair,
+            profile=profile,
+            source=source,
             kind=routed.id,
-            destination=destination,
-            expected_missing=expected.tokens,
-            run=run,
+            protect_cover=artwork is not None and not artwork.replace,
         )
-    if routed.id == ARTICLE_URL:
-        return prepare_article(
-            profile, source, destination=destination, expected_missing=expected.tokens, run=run
-        )
-    return prepare_markdown(
-        profile,
-        Path(source),
-        destination=destination,
-        expected_missing=expected.tokens,
-        expected_source_hash=expected_source_hash,
-        run=run,
+        if not isinstance(accepted, Repair):
+            return Preparation(accepted)
+        inspection = repaired_inspection(report, profile, accepted)
+    elif routed.id == ARTICLE_URL:
+        inspection = _article(profile, source, run=run)
+    else:
+        inspection = _markdown(profile, Path(source), expected_source_hash, run=run)
+    if isinstance(inspection, Preparation):
+        return inspection
+    return packaged(
+        profile, inspection, destination, source_origin(routed.id, source), expected.tokens, artwork
     )
-
-
-def prepare_repaired(
-    profile: dict[str, object],
-    source: str,
-    repair: RepairInputs,
-    *,
-    kind: str,
-    destination: Destination,
-    expected_missing: dict[str, int],
-    run: ReportRun,
-) -> Preparation:
-    """Take an agent-repaired Canonical Document down the pipeline its source would have gone.
-
-    The repair replaces source handling and nothing else: no source is parsed and no page is
-    fetched, because the document to package already exists. Everything downstream is the shared
-    `_packaged`, so a repaired book is prepared, measured, preserved and audited by exactly the
-    code an unrepaired one is.
-
-    The image origin is the *source's*, not the repair's. Where a document's references resolve
-    from is a fact about where the document came from, and the accepted repair has already been
-    made to prove it came from this source — so this route has nothing of its own to decide.
-    """
-
-    report = ReportAssembly.completed("prepare", profile, run=run)
-    accepted = accepted_repair(report, repair, profile=profile, source=source, kind=kind)
-    if not isinstance(accepted, Repair):
-        return Preparation(accepted)
-    inspection = repaired_inspection(report, profile, accepted)
-    return packaged(profile, inspection, destination, source_origin(kind, source), expected_missing)
 
 
 def source_origin(kind: str, source: str) -> ResourceOrigin:
@@ -152,20 +124,8 @@ def source_origin(kind: str, source: str) -> ResourceOrigin:
     return ResourceOrigin(Path(source).parent)
 
 
-def prepare_article(
-    profile: dict[str, object],
-    url: str,
-    *,
-    destination: Destination,
-    expected_missing: dict[str, int],
-    run: ReportRun,
-) -> Preparation:
-    """Extract one Article-Like Page and take it down the pipeline Markdown goes down.
-
-    Everything past the Canonical Document is shared, deliberately: the two routes differ in how
-    the document was obtained and in nothing else, so link stripping, note conversion, image
-    preparation, preservation and audit cannot behave differently for an article than for a file.
-    """
+def _article(profile: dict[str, object], url: str, *, run: ReportRun) -> Inspection | Preparation:
+    """Extract one Article-Like Page or retain its refusal evidence."""
 
     inspection = read_article(profile, url, run=run, command="prepare")
     if inspection.document is None or inspection.report["outcome"] == REFUSED:
@@ -179,21 +139,13 @@ def prepare_article(
             inspection.extraction,
             retains_evidence=inspection.document is not None,
         )
-    return packaged(
-        profile, inspection, destination, source_origin(ARTICLE_URL, url), expected_missing
-    )
+    return inspection
 
 
-def prepare_markdown(
-    profile: dict[str, object],
-    source: Path,
-    *,
-    destination: Destination,
-    expected_missing: dict[str, int],
-    expected_source_hash: str | None = None,
-    run: ReportRun,
-) -> Preparation:
-    """Read one Markdown source, package it, audit the candidate and stage it for publication.
+def _markdown(
+    profile: dict[str, object], source: Path, expected_source_hash: str | None, *, run: ReportRun
+) -> Inspection | Preparation:
+    """Read one Markdown source or retain its refusal evidence.
 
     The source is hashed twice around the read Galley pays for. The first hash answers the
     agent's expectation — an Inbox Check saw these bytes, and a source that no longer matches
@@ -214,9 +166,7 @@ def prepare_markdown(
         return Preparation(
             _changed(inspection.report, source, acquired, current), retains_evidence=True
         )
-    return packaged(
-        profile, inspection, destination, source_origin(MARKDOWN, str(source)), expected_missing
-    )
+    return inspection
 
 
 def _expected(

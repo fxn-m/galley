@@ -14,6 +14,7 @@ from typing import cast
 
 from galley.document.ast_reading import SourceMeasurement
 from galley.document.preservation import compare_text
+from galley.images.artwork import Artwork
 from galley.images.normalisation import image_rule
 from galley.images.previews import (
     Preview,
@@ -60,6 +61,7 @@ def packaged(
     destination: Destination,
     origin: ResourceOrigin,
     expected_missing: dict[str, int],
+    artwork: Artwork | None = None,
 ) -> Preparation:
     """Take one Canonical Document through the whole contract, then stage the book it produced.
 
@@ -80,6 +82,7 @@ def packaged(
             reading,
             constructors=cast(dict[str, object], canonical["constructors"]).keys(),
             origin=origin,
+            artwork=artwork,
             workspace=Path(workspace) / RESOURCES,
             title=cast(str, document["title"]),
             author=cast(str | None, document["author"]),
@@ -159,6 +162,7 @@ def packaged(
         staged,
         retains_evidence=True,
         previews=evidence,
+        artwork=copy.images.cover.artwork,
     )
 
 

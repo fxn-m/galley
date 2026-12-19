@@ -105,6 +105,24 @@ agent to download the pictures, or follow the [localise example](src/galley/skil
 single, straightforward opening `# Heading`, then falls back to the filename. This also
 sets the plain cover title and the name used with `--ready`.
 
+### Preview and attach your own cover
+
+```sh
+galley cover preview cover.svg -p x4
+galley prepare article.md -p x4 --cover cover.svg -o illustrated.epub --brief
+```
+
+Open `cover.preview.png` before building. From left to right it shows the prepared pixels,
+the X4 four-level simulation (omitted for Kindle), and a library thumbnail. Use `-o` to
+choose a fresh preview path. The simulation approximates contrast, not the firmware's layout.
+
+Use a self-contained SVG with matching `width`, `height` and `viewBox` (480 × 800 for X4,
+1600 × 2560 for Kindle). Use SVG presentation attributes, the bundled Atkinson Hyperlegible
+Regular face or original paths. Both commands use the same pinned resvg and profile conversion.
+`--cover` names a local file, even for a URL, and also works with `--ready` or repair inputs.
+The evidence keeps `cover.svg`; the EPUB gets the checked PNG. To deliberately replace a
+source `cover-image` in the book, add `--replace-cover`. Neither input is edited.
+
 ## Reading preferences
 
 Ask your agent to remember recurring choices, such as a cover style or a handoff destination.

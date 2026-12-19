@@ -13,9 +13,13 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageOps
 
+from galley.images.artwork import render_artwork
+from galley.images.resources import ResourceOrigin, ResourcePreparation
+from galley.locations import display_path
 from galley.images.normalisation import (
     COMPRESS_LEVEL,
     GREY,
@@ -160,12 +164,59 @@ def _viewing(data: bytes, rule: ImageRule) -> bytes | None:
     levels = rule.viewing_levels
     if levels is None or levels < 2:
         return None
+    with Image.open(BytesIO(data)) as opened:
+        image = _contained(_on_paper(opened).convert(GREY), rule)
+        return _encoded(_quantised(image, levels))
+
+
+def _quantised(image: Image.Image, levels: int) -> Image.Image:
     step = LEVEL_MAXIMUM / (levels - 1)
     table = bytes(round(round(value / step) * step) for value in range(LEVEL_MAXIMUM + 1))
-    with Image.open(BytesIO(data)) as opened:
-        opened.seek(0)
-        image = _contained(_on_paper(opened).convert(GREY), rule)
-        return _encoded(Image.frombytes(GREY, image.size, image.tobytes().translate(table)))
+    return Image.frombytes(GREY, image.size, image.tobytes().translate(table))
+
+
+def preview_cover(source: Path, output: Path, profile: dict[str, object]) -> dict[str, object]:
+    """Render once through the same store as the writer, never replacing a file."""
+
+    with TemporaryDirectory() as workspace:
+        resources = ResourcePreparation(profile, ResourceOrigin(), Path(workspace))
+        resource, _ = render_artwork(source, resources)
+        packaged = resource.packaged
+        sheet = _cover_sheet(packaged.path, resources.rule)
+    with output.open("xb") as stream:
+        _ = stream.write(sheet)
+    return {
+        "outcome": "completed",
+        "path": display_path(output),
+        "source_sha256": resource.digest,
+        "packaged_sha256": packaged.digest,
+        "width": packaged.measurement.width,
+        "height": packaged.measurement.height,
+        "viewing_levels": resources.rule.viewing_levels,
+        "renderer": packaged.renderer,
+    }
+
+
+def _cover_sheet(prepared: Path, rule: ImageRule) -> bytes:
+    """Keep full-resolution pixels beside a library-sized view, all on white paper."""
+
+    with Image.open(prepared) as opened:
+        original = _on_paper(opened)
+        thumbnail = ImageOps.contain(original, (120, 200), Image.Resampling.LANCZOS)
+        views = [original]
+        levels = rule.viewing_levels
+        if levels is not None:
+            views.append(_quantised(original.convert(GREY), levels))
+            thumbnail = _quantised(thumbnail.convert(GREY), levels)
+        views.append(thumbnail)
+        gap = 12
+        width = sum(view.width + gap for view in views) + gap
+        sheet = Image.new(original.mode, (width, original.height + 2 * gap), "#aaaaaa")
+        x = gap
+        for view in views:
+            sheet.paste(view, (x, gap))
+            x += view.width + gap
+        return _encoded(sheet)
 
 
 def _contained(image: Image.Image, rule: ImageRule) -> Image.Image:

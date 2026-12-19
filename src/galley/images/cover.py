@@ -9,10 +9,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from galley.document.baseline import inline_text
+from galley.images.artwork import ARTWORK, Artwork, ArtworkError, render_artwork
 from galley.images.default_cover import default_cover_svg
 from galley.images.inline import inline_label
 from galley.images.references import ImageFailure, ImageReference
-from galley.images.resources import ResourcePreparation
+from galley.images.resources import ResourceFailure, ResourcePreparation
 from galley.json_reading import mapping, sequence, text
 from galley.tools.dependencies import run_dependency
 from galley.tools.packaging import CoverImage
@@ -30,6 +31,7 @@ class CoverPreparation:
     failure: ImageFailure | None = None
     title: str | None = None
     author: str | None = None
+    artwork: bytes | None = None
 
     @property
     def writer(self) -> CoverImage | None:
@@ -54,8 +56,9 @@ def prepare_cover(
     *,
     title: str,
     author: str | None,
+    artwork: Artwork | None = None,
 ) -> CoverPreparation:
-    """Use source cover-image metadata, otherwise compose the profile's Default Cover.
+    """Protect a source cover, accept explicit local artwork or compose the Default Cover.
 
     Resolved source metadata leaves only the working AST, so Pandoc cannot resolve it again
     against a different directory. A Default Cover never enters the AST. Both paths use the
@@ -64,8 +67,18 @@ def prepare_cover(
 
     meta = mapping(ast.get("meta"))
     stated = _metadata_text(meta.get(COVER))
-    if stated:
+    retained = None
+    if stated or artwork is not None:
         ast["meta"] = {key: value for key, value in meta.items() if key != COVER}
+    if artwork is not None:
+        src, origin = str(artwork.path), ARTWORK
+        if COVER in meta and not artwork.replace:
+            return CoverPreparation(failure=ImageFailure(COVER, src, "existing-cover"))
+        try:
+            resource, retained = render_artwork(artwork.path, resources)
+        except ArtworkError as error:
+            return CoverPreparation(failure=ImageFailure(COVER, src, error.reason, str(error)))
+    elif stated:
         src, origin = inline_label(stated), SOURCE_COVER
         resource = resources.resolve(stated, COVER)
     else:
@@ -74,6 +87,8 @@ def prepare_cover(
             return CoverPreparation()
         src = origin = DEFAULT_COVER
         resource = resources.hold(composed, DEFAULT_COVER, COVER)
+        if isinstance(resource, ResourceFailure):
+            resource = resource.reason
     if isinstance(resource, str):
         return CoverPreparation(failure=ImageFailure(identifier=COVER, src=src, reason=resource))
     return CoverPreparation(
@@ -86,6 +101,7 @@ def prepare_cover(
             cover=True,
             origin=origin,
         ),
+        artwork=retained,
         title=title if origin == DEFAULT_COVER else None,
         author=author if origin == DEFAULT_COVER else None,
     )

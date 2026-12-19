@@ -36,3 +36,4 @@ class ImageFailure:
     identifier: str
     src: str
     reason: str
+    detail: str = ""

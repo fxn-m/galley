@@ -17,6 +17,7 @@ from typing import cast
 
 from galley.document.baseline import inline_text
 from galley.json_reading import mapping, sequence, text
+from galley.images.artwork import Artwork
 from galley.images.cover import CoverPreparation, prepare_cover
 from galley.images.references import ImageFailure, ImageReference
 from galley.images.inline import inline_label
@@ -75,11 +76,12 @@ def prepare_images(
     title: str,
     author: str | None,
     has_images: bool = True,
+    artwork: Artwork | None = None,
 ) -> ImagePreparation:
     """Resolve, measure and package every image this document references, in reading order.
 
     A source `cover-image` is prepared through the same path as any other reference. When the
-    document names none, preparation composes a Default Cover from the work's title and author
+    document names none and no artwork is supplied, preparation composes a Default Cover
     rather than leaving the book without a cover, or promoting a body image to stand in for one.
     """
 
@@ -88,7 +90,7 @@ def prepare_images(
     # Even a text-only book can have cover metadata. Give cover preparation a private
     # top-level mapping to replace, without rebuilding every paragraph of the book.
     working = cast(dict[str, object], _value(ast, state)) if has_images else ast.copy()
-    cover = prepare_cover(working, resources, title=title, author=author)
+    cover = prepare_cover(working, resources, title=title, author=author, artwork=artwork)
     if cover.reference is not None:
         state.references.append(cover.reference)
     if cover.failure is not None:

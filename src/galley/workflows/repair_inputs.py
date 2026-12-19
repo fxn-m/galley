@@ -16,6 +16,7 @@ from typing import cast, get_args
 from jsonschema.exceptions import ValidationError
 
 from galley.document.canonical import TitleSource, validate_canonical_document
+from galley.images.artwork import Artwork
 from galley.json_reading import mapping, text
 from galley.locations import display_path
 from galley.report.envelope import ReportAssembly, validate_report
@@ -80,12 +81,13 @@ def repair_inputs(
 
 
 def command_inputs(
-    expected_missing_tokens: Path | None, repair: RepairInputs | None
+    expected_missing_tokens: Path | None, repair: RepairInputs | None, artwork: Artwork | None
 ) -> Sequence[Path]:
     """Name every file `prepare` reads besides the source, so none can become its own output."""
 
     declarations = () if expected_missing_tokens is None else (expected_missing_tokens,)
-    return (*declarations, *(() if repair is None else repair.paths))
+    covers = () if artwork is None else (artwork.path,)
+    return (*declarations, *covers, *(() if repair is None else repair.paths))
 
 
 @dataclass(frozen=True)
