@@ -227,7 +227,8 @@ def test_routine_assisted_preparation_does_the_named_conversion_work(
     }
     for command in commands:
         assert "--json" in command
-        result = run_cli(*(values.get(arg, arg) for arg in command), environment=environment)
+        arguments = [values[arg] if arg in values else arg for arg in command]
+        result = run_cli(*arguments, environment=environment)
         assert result.returncode == 0, result.stdout
         if command[0] == "inspect":
             for name in ("report.json", "canonical-document.json", "preservation-baseline.txt"):

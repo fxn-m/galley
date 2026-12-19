@@ -1,0 +1,37 @@
+/* Reflowable EPUB. Leave body face, size, line spacing and colours to the reader. */
+p { margin: 0.55em 0; widows: 2; orphans: 2; }
+h1, h2, h3, h4, h5, h6 {
+  text-align: left;
+  text-indent: 0;
+  margin: 1em 0 0.4em;
+  page-break-after: avoid;
+  page-break-inside: avoid;
+}
+h1 { font-size: 1.5em; margin-top: 0.5em; }
+h2 { font-size: 1.3em; }
+h3 { font-size: 1.15em; }
+h4, h5, h6 { font-size: 1em; }
+.title, .author, .date { text-align: center; }
+
+ol, ul { margin: 0.5em 0; padding-left: 1.5em; }
+li > ol, li > ul { margin: 0; }
+li > p { margin: 0.3em 0; }
+blockquote { margin: 0.8em 0 0.8em 1em; padding-left: 0.6em; border-left: 0.1em solid; }
+
+/* Prefer wrapping to horizontal scrolling. Keep code whitespace and tokens intact. */
+pre, code { font-family: monospace; hyphens: none; }
+pre, code, a, th, td { overflow-wrap: break-word; word-wrap: break-word; }
+pre { white-space: pre-wrap; text-align: left; margin: 0.7em 0; }
+pre code { white-space: pre-wrap; }
+table { border-collapse: collapse; max-width: 100%; margin: 0.8em auto; }
+th, td { padding: 0.2em 0.3em; vertical-align: top; }
+th { border-bottom: 1px solid; }
+tr { page-break-inside: avoid; }
+
+/* Default browser figure margins waste most of the width on narrow displays. */
+figure { margin: 0.9em 0; text-align: center; page-break-inside: avoid; }
+img { max-width: 100%; height: auto; }
+figure img { page-break-after: avoid; }
+figcaption, caption { margin: 0.3em 0; text-indent: 0; text-align: left; }
+figcaption { page-break-before: avoid; }
+.footnote-ref { vertical-align: super; font-size: smaller; }

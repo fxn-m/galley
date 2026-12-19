@@ -13,7 +13,7 @@ from galley.validation import load_schema
 CANONICAL_SCHEMA_ID = "galley/canonical-document/1"
 CANONICAL_SCHEMA, CANONICAL_VALIDATOR = load_schema("canonical-document.json")
 
-TitleSource = Literal["metadata", "filename", "extraction"]
+TitleSource = Literal["metadata", "heading", "filename", "extraction"]
 METADATA_TITLE: TitleSource = "metadata"
 FILENAME_TITLE: TitleSource = "filename"
 EXTRACTION_TITLE: TitleSource = "extraction"
@@ -83,10 +83,36 @@ def canonical_digest(document: dict[str, object]) -> str:
 
 
 def document_title(ast: dict[str, object], *, fallback: str) -> tuple[str, TitleSource]:
-    """Take the document's own title, naming the source stem when it states none."""
+    """Prefer explicit metadata, then a single opening H1, then the source stem."""
 
     stated = meta_text(_meta(ast).get("title"))
-    return (stated, METADATA_TITLE) if stated else (fallback, FILENAME_TITLE)
+    if stated:
+        return stated, METADATA_TITLE
+    blocks = sequence(ast.get("blocks"))
+    # A run of chapters isn't a title. Don't put a chapter name or a note body on the cover.
+    if blocks and _h1(blocks[0]) and not any(_h1(block) for block in blocks[1:]):
+        inlines = sequence(sequence(mapping(blocks[0]).get("c"))[2])
+        if all(_title_inline(item) for item in inlines):
+            heading = inline_text(inlines).strip()
+            if heading:
+                return heading, "heading"
+    return fallback, FILENAME_TITLE
+
+
+def _h1(block: object) -> bool:
+    node = mapping(block)
+    content = sequence(node.get("c"))
+    return node.get("t") == "Header" and len(content) == 3 and content[0] == 1
+
+
+def _title_inline(item: object) -> bool:
+    node = mapping(item)
+    kind = node.get("t")
+    if kind in ("Str", "Space", "Code", "SoftBreak"):
+        return True
+    if kind in ("Emph", "Strong", "SmallCaps"):
+        return all(_title_inline(child) for child in sequence(node.get("c")))
+    return False
 
 
 def document_author(ast: dict[str, object]) -> str | None:

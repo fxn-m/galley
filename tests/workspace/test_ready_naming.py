@@ -17,6 +17,17 @@ from tests.support.workspace_fixtures import workspace_environment
 READY_ARGUMENTS = ("--profile", PROFILE, "--ready", "--json")
 
 
+def test_ready_name_uses_a_single_opening_heading_before_the_filename(tmp_path: Path) -> None:
+    source = inbox_note(tmp_path, "download-1.md", body=f"# A Plain Book\n\n{BODY}")
+    workspace = tmp_path / "workspace"
+    result = prepare_ready(source, workspace_environment(workspace, tmp_path / "home"))
+    assert result.returncode == COMPLETED
+    assert (
+        Path(str(facts(report(result.stdout), "artifact")["path"]))
+        == workspace / "ready" / "A Plain Book.epub"
+    )
+
+
 def test_ready_name_preserves_ordinary_title_spaces(tmp_path: Path) -> None:
     """A Ready Artifact uses the book title as its portable filename."""
 

@@ -11,7 +11,8 @@ COMPLETED = 0
 INVOCATION_ERROR = 2
 REFUSED = 3
 PROFILE = "x4-crosspoint"
-BODY = "# Ready\n\nA short body with enough words to make an honest little book.\n"
+# No heading or metadata: these journeys exercise the filename fallback.
+BODY = "A short body with enough words to make an honest little book.\n"
 
 
 def inbox_note(root: Path, name: str = "note.md", body: str = BODY) -> Path:

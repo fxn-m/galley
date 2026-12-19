@@ -22,6 +22,7 @@ from galley.tools.pandoc import (
 from galley.release_data import pinned_pandoc_version
 from galley.report.quantities import quantity
 
+READING_CSS = Path(__file__).resolve().parents[1] / "data" / "reading.css"
 JSON_READER = "json"
 EPUB3_WRITER = "epub3"
 AST_NAME = "document.json"
@@ -208,6 +209,11 @@ def _arguments(
         JSON_READER,
         "--to",
         EPUB3_WRITER,
+        # Highlighting inserts a link and anchor on every line and a fixed colour palette
+        # in every chapter. Keep code as selectable text that follows the reader's theme.
+        "--syntax-highlighting=none",
+        "--css",
+        str(READING_CSS),
         *decided,
         "--output",
         str(artifact),
