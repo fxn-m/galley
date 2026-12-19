@@ -22,7 +22,7 @@ from galley.document.canonical import (
     canonical_document,
     document_language,
 )
-from galley.document.constructors import constructor_facts
+from galley.document.constructors import Survey, survey_constructors, survey_facts
 from galley.document.discards import Discard, reader_discards
 from galley.document.facts import (
     reading_facts,
@@ -61,6 +61,9 @@ class Inspection:
     """What the reader that produced this document said it dropped while reading the source."""
     language: DocumentLanguage = DocumentLanguage(UNDETERMINED, DEFAULT_LANGUAGE_SOURCE)
     """The language the artifact will declare, and which of the four places decided it."""
+
+    observations: list[dict[str, object]] = field(default_factory=list)
+    """Source observations, computed before discarding the full constructor location index."""
 
     def complete(self) -> Self:
         """Validate the final Report when this inspection crosses its workflow seam."""
@@ -128,10 +131,11 @@ def document_inspection(
     # is made, in `artifact.text_preservation`, and that claim only exists once a book is built.
     discards = reader_discards([str(warning.get("detail")) for warning in warnings])
     declared = document_language(ast, stated=language)
+    survey = survey_constructors(ast)
     report.add_facts(
         "canonical_document",
         {
-            **canonical_facts(document, ast, title_source, baseline, segments),
+            **canonical_facts(document, ast, title_source, baseline, segments, survey),
             "reading": reading_facts(reading),
         },
     )
@@ -143,6 +147,7 @@ def document_inspection(
         reading,
         discards=discards,
         language=declared,
+        observations=source_observations(profile, ast, reading, locations=survey.locations),
     )
 
 
@@ -168,12 +173,13 @@ def canonical_facts(
     title_source: TitleSource,
     baseline: str,
     segments: int,
+    survey: Survey,
 ) -> dict[str, object]:
     """Describe the Canonical Document a parse produced and the baseline retained beside it."""
 
     encoded = baseline.encode(ENCODING)
     return {
-        **constructor_facts(ast),
+        **survey_facts(survey),
         "author": document["author"],
         "blocks": quantity(len(sequence(ast.get("blocks"))), "blocks"),
         "pandoc_api_version": api_version(ast),
@@ -209,16 +215,10 @@ def projected(profile: dict[str, object], inspection: Inspection) -> Inspection:
 
     if inspection.document is None or inspection.reading is None:
         return inspection
-    ast = cast(dict[str, object], inspection.document["pandoc"])
-    reading = inspection.reading
     inspection.report.add_evaluation(
-        compatibility=evaluate_requirements(profile, source_instruments(profile, reading)),
-        observations=source_observations(profile, ast, reading),
+        compatibility=evaluate_requirements(
+            profile, source_instruments(profile, inspection.reading)
+        ),
+        observations=inspection.observations,
     )
-    return Inspection(
-        inspection.report,
-        inspection.document,
-        inspection.baseline,
-        reading,
-        inspection.extraction,
-    )
+    return inspection

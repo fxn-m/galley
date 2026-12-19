@@ -46,7 +46,12 @@ class Survey:
 def constructor_facts(ast: dict[str, object]) -> dict[str, object]:
     """Describe the AST's constructors and its Unsupported Content as Canonical Document facts."""
 
-    survey = _survey(ast)
+    return survey_facts(survey_constructors(ast))
+
+
+def survey_facts(survey: Survey) -> dict[str, object]:
+    """Derive counts and unsupported locations from the same pass used for observations."""
+
     return {
         "constructors": {
             name: quantity(len(locations), "nodes")
@@ -63,13 +68,13 @@ def constructor_locations(ast: dict[str, object]) -> dict[str, list[str]]:
 
     An observation that fires wherever a construct appears needs this survey and nothing more, so
     it reads the one definition of where a node can sit rather than walking the AST again beside
-    it. Metadata is surveyed too, for the reason `_survey` gives.
+    it. Metadata is surveyed too, for the reason `survey_constructors` gives.
     """
 
-    return _survey(ast).locations
+    return survey_constructors(ast).locations
 
 
-def _survey(ast: dict[str, object]) -> Survey:
+def survey_constructors(ast: dict[str, object]) -> Survey:
     """Record where every constructor sits, in document order.
 
     Both the body and the document's metadata are surveyed, because Pandoc's writers put `meta`
@@ -115,4 +120,5 @@ def _walk(value: object, pointer: str, survey: Survey) -> None:
     if name is not None and (name in NODES or name in survey.unrecognised):
         survey.locations.setdefault(name, []).append(pointer)
     for key, child in node.items():
-        _walk(child, f"{pointer}/{key}", survey)
+        if not isinstance(child, (str, int, float, type(None))):
+            _walk(child, f"{pointer}/{key}", survey)

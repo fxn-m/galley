@@ -13,7 +13,6 @@ from tempfile import TemporaryDirectory
 from typing import cast
 
 from galley.document.ast_reading import SourceMeasurement
-from galley.document.facts import source_observations
 from galley.document.preservation import compare_text
 from galley.images.normalisation import image_rule
 from galley.images.previews import (
@@ -72,7 +71,6 @@ def packaged(
 
     document = cast(dict[str, object], inspection.document)
     reading = cast(SourceMeasurement, inspection.reading)
-    ast = cast(dict[str, object], document["pandoc"])
     depth = toc_depth(profile)
     canonical = cast(dict[str, object], inspection.report["canonical_document"])
     with TemporaryDirectory() as workspace:
@@ -80,6 +78,7 @@ def packaged(
             profile,
             document,
             reading,
+            constructors=cast(dict[str, object], canonical["constructors"]).keys(),
             origin=origin,
             workspace=Path(workspace) / RESOURCES,
             title=cast(str, document["title"]),
@@ -124,7 +123,7 @@ def packaged(
         report = with_assessment(
             report,
             assessed,
-            observations=_observations(profile, ast, reading, assessed, rendered),
+            observations=_observations(profile, inspection, assessed, rendered),
         )
         artifact = cast(dict[str, object], report["artifact"])
         preservation = compare_text(
@@ -165,8 +164,7 @@ def packaged(
 
 def _observations(
     profile: dict[str, object],
-    ast: dict[str, object],
-    reading: SourceMeasurement,
+    inspection: Inspection,
     assessed: ArtifactAssessment,
     rendered: list[Preview],
 ) -> list[dict[str, object]]:
@@ -182,7 +180,7 @@ def _observations(
 
     return merged_observations(
         profile,
-        source_observations(profile, ast, reading),
+        inspection.observations,
         assessed.observations,
         preview_observations(profile, rendered),
     )

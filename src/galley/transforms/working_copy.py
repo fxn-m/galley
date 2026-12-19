@@ -4,6 +4,7 @@ The persisted Canonical Document stays as parsed, so every transform here rebuil
 than edits, and each returns the Report record that says whether it fired and why.
 """
 
+from collections.abc import Set
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -22,10 +23,10 @@ from galley.document.link_kinds import (
     profile_counting_rule,
 )
 from galley.transforms.attributes import attribute_transform, namespace_attributes
-from galley.transforms.callouts import callout_transform, emphasise_callout_titles
-from galley.transforms.figures import caption_transform, suppress_derived_captions
+from galley.transforms.callouts import Callouts, callout_transform, emphasise_callout_titles
+from galley.transforms.figures import Captions, caption_transform, suppress_derived_captions
 from galley.transforms.identifiers import bound_identifiers, identifier_transform
-from galley.transforms.raw_html import balance_raw_html, raw_html_transform
+from galley.transforms.raw_html import Balance, balance_raw_html, raw_html_transform
 from galley.transforms.links import link_transform, strip_links
 from galley.transforms.list_markers import INLINE_LIST_LEADS, align_list_markers, list_transform
 from galley.transforms.notes import (
@@ -67,6 +68,7 @@ def working_copy(
     document: dict[str, object],
     reading: SourceMeasurement,
     *,
+    constructors: Set[str],
     origin: ResourceOrigin,
     workspace: Path,
     title: str,
@@ -99,8 +101,13 @@ def working_copy(
     before stripping and note conversion can turn complex content into ordinary text or links.
     """
 
-    captions = suppress_derived_captions(cast(dict[str, object], document["pandoc"]))
-    callouts = emphasise_callout_titles(captions.ast)
+    # The survey covers the entire current AST, including metadata and repairs. Skip
+    # walks only where no preceding transform can introduce the construct in question.
+    ast = cast(dict[str, object], document["pandoc"])
+    captions = suppress_derived_captions(ast) if "Figure" in constructors else Captions(ast, [])
+    callouts = (
+        emphasise_callout_titles(captions.ast) if "Div" in constructors else Callouts(captions.ast)
+    )
     lists = align_list_markers(
         callouts.ast, activated=activation(profile, INLINE_LIST_LEADS) is True
     )
@@ -110,13 +117,19 @@ def working_copy(
         identifiers=reading.identifiers,
         notes=reading.notes,
         activated=activation(profile, STRIP_ACTIVATION) is True,
+        has_links="Link" in constructors,
     )
     conversion = convert_notes(
         stripping.ast,
         activated=activation(profile, ONE_FILE_PER_NOTE) is True,
         backlinks=activation(profile, FOOTNOTE_BACKLINKS) is True,
+        has_notes="Note" in constructors,
     )
-    balance = balance_raw_html(conversion.ast)
+    balance = (
+        balance_raw_html(conversion.ast)
+        if constructors & {"RawBlock", "RawInline"}
+        else Balance(conversion.ast)
+    )
     bounding = bound_identifiers(
         balance.ast,
         limit=enforced_limit(profile, FOOTNOTE_HREF_LENGTH),
@@ -124,6 +137,7 @@ def working_copy(
     )
     images = prepare_images(
         bounding.ast,
+        has_images="Image" in constructors,
         profile=profile,
         origin=origin,
         workspace=workspace,

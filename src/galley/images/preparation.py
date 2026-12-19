@@ -74,6 +74,7 @@ def prepare_images(
     workspace: Path,
     title: str,
     author: str | None,
+    has_images: bool = True,
 ) -> ImagePreparation:
     """Resolve, measure and package every image this document references, in reading order.
 
@@ -84,7 +85,9 @@ def prepare_images(
 
     resources = ResourcePreparation(profile=profile, origin=origin, workspace=workspace)
     state = _Pass(resources=resources)
-    working = cast(dict[str, object], _value(ast, state))
+    # Even a text-only book can have cover metadata. Give cover preparation a private
+    # top-level mapping to replace, without rebuilding every paragraph of the book.
+    working = cast(dict[str, object], _value(ast, state)) if has_images else ast.copy()
     cover = prepare_cover(working, resources, title=title, author=author)
     if cover.reference is not None:
         state.references.append(cover.reference)

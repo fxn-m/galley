@@ -91,7 +91,9 @@ class _Sections:
         return number
 
 
-def convert_notes(ast: dict[str, object], *, activated: bool, backlinks: bool) -> Conversion:
+def convert_notes(
+    ast: dict[str, object], *, activated: bool, backlinks: bool, has_notes: bool = True
+) -> Conversion:
     """Convert every `Note` this document carries, wherever in its structure it sits.
 
     A profile that does not ask for one file per note leaves Pandoc's own representation, and the
@@ -99,8 +101,8 @@ def convert_notes(ast: dict[str, object], *, activated: bool, backlinks: bool) -
     working and known-misdirecting notes inside one book.
     """
 
-    if not activated:
-        return Conversion(ast=ast, notes=0, sections=0, activated=False, backlinks=backlinks)
+    if not activated or not has_notes:
+        return Conversion(ast=ast, notes=0, sections=0, activated=activated, backlinks=backlinks)
     sections = _Sections()
     working = cast(dict[str, object], _value(ast, sections, backlinks))
     blocks = sequence(working.get("blocks"))

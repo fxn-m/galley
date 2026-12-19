@@ -194,13 +194,18 @@ def _survives_stripping(profile: dict[str, object], reading: SourceMeasurement) 
 
 
 def source_observations(
-    profile: dict[str, object], ast: dict[str, object], reading: SourceMeasurement
+    profile: dict[str, object],
+    ast: dict[str, object],
+    reading: SourceMeasurement,
+    *,
+    locations: dict[str, list[str]] | None = None,
 ) -> list[dict[str, object]]:
     """Emit every observation this Device Profile activates, in registry order."""
 
     enabled = enabled_observations(profile)
-    glyphs = glyph_occurrences(ast, observation_tuning(profile, UNRENDERABLE_GLYPHS, "codepoints"))
-    located = constructor_locations(ast)
+    codepoints = observation_tuning(profile, UNRENDERABLE_GLYPHS, "codepoints")
+    glyphs = glyph_occurrences(ast, codepoints) if codepoints else {}
+    located = constructor_locations(ast) if locations is None else locations
     built: dict[str, dict[str, object]] = {
         ORDERED_LIST_NUMBERING: observation(
             ORDERED_LIST_NUMBERING,

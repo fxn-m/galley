@@ -105,6 +105,7 @@ def strip_links(
     identifiers: Sequence[str],
     notes: int,
     activated: bool,
+    has_links: bool = True,
 ) -> Stripping:
     """Classify every `Link` in one Canonical Document and remove unwanted hrefs.
 
@@ -113,6 +114,8 @@ def strip_links(
     retains what is left rather than guessing which cross-reference was really a note.
     """
 
+    if not has_links:
+        return Stripping(ast=ast, links=(), activated=activated, apparatus=notes > 0, notes=notes)
     classified: list[ClassifiedLink] = []
     known = frozenset(identifiers)
     working = _value(
