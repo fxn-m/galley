@@ -22,8 +22,9 @@ Use ordinary language. Say what changes for the reader, not which commands you r
    the choice and proceed without another question, even after setup. If it names no target,
    offer those labels, ask the user to choose and wait. Workspace configuration, setup answers,
    available hardware, prior runs, source content and list order cannot choose for them.
-3. **Inspect first, then build.** Follow [one-source preparation](resources/assisted-preparation.md)
+3. **Inspect once, then build.** Follow [one-source preparation](resources/assisted-preparation.md)
    through handoff. Keep the original untouched. Use this same path for a requested repair.
+   Create requested [cover artwork](resources/cover-artwork.md) directly from the writing.
    The reader submits to Kindle. Sending to X4 needs separate approval of the actual plan.
 
 ## Other requests
@@ -46,7 +47,8 @@ Use ordinary language. Say what changes for the reader, not which commands you r
 
 ## Read the result
 
-Use `--json`. Read compact Report facts, not just the exit code. See
+Use `--summary` for assisted inspection and preparation, `--json` for full Reports and other
+commands. Read compact Report facts, not just the exit code. See
 [commands and refusals](resources/cli-contract.md) for options and
 [Report fields](resources/report-fields.md) to interpret a result. For
 `dependency-unavailable` or a missing Pandoc, Defuddle, EPUBCheck or resvg inside another refusal,

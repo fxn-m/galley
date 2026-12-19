@@ -1,8 +1,10 @@
 # Galley command reference
 
-Use `--json` and read stdout. `inspect`, `prepare` and `audit` return a Report
-(`galley.report_schema` = `galley/report/1`). Other command documents identify their schema
-with `galley.document_schema`. Use the installed command's `--help` for full syntax.
+`inspect` and `prepare` accept `--summary` for compact JSON: source identity, warnings, fired
+and outstanding observations, engaged interlocks and, after a build, `path`, `conformance`,
+preservation and cover checks. Read the full `report.json` under `evidence` for details. The
+summary is a view, not a repair input. `--json` on `inspect`, `prepare` and `audit` prints the
+full Report (`galley/report/1`). Use `--help` for full syntax; `-p x4` and `-p kindle` work too.
 
 ## Choose by task
 
@@ -11,7 +13,8 @@ with `galley.document_schema`. Use the installed command's `--help` for full syn
 | Command | Result |
 |---|---|
 | `galley profiles list` | Available reader profiles. |
-| `galley profiles show PROFILE` | Full profile including cover instructions. |
+| `galley profiles show PROFILE` | Full profile including `activation.cover_artwork.value`. |
+| `galley cover preview FILE.svg -p PROFILE --json` | One new `FILE.preview.png` or `-o PATH`, plus renderer facts and SVG/PNG hashes. No book. |
 | `galley inspect SOURCE --profile PROFILE` | What the source contains and what may happen in a build. Writes nothing unless asked. |
 | `galley prepare SOURCE --profile PROFILE --ready` | An audited EPUB3 and its evidence in the Galley folder. |
 | `galley audit EPUB --profile PROFILE` | Checks an existing book without modifying it. |
@@ -29,8 +32,11 @@ with `galley.document_schema`. Use the installed command's `--help` for full syn
   device, delivery and `prepare --ready` commands.
 - `inspect --evidence-dir DIR` saves `report.json`, `canonical-document.json`,
   `preservation-baseline.txt` and, for an extracted article, `extraction.html`.
-- For [repairs](worked-repair.md) or [downloaded pictures](localisation.md), pass
-  `--inspection-report`, `--canonical-document` and `--preservation-baseline` together to `prepare`.
+- `prepare --cover FILE.svg` attaches [local artwork](cover-artwork.md) from the working directory
+  on any route. `--replace-cover` additionally permits replacing source cover metadata, not files.
+- `prepare --from-inspection DIR` reuses `inspect` or [localise](localisation.md) evidence;
+  add `--canonical-document COPY` for a [repair](worked-repair.md). Alternatively pass
+  `--inspection-report`, `--canonical-document` and `--preservation-baseline` together.
   `--expected-missing-tokens FILE` accepts a UTF-8 JSON object of exact word tokens and allowed
   missing counts; by default none are allowed.
 - For Inbox builds, `--expected-source-hash HASH` checks the observed SHA-256 before and after

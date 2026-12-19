@@ -16,6 +16,7 @@ SKILL = Path("src/galley/skills/galley")
 COMMANDS = (
     ("inspect",),
     ("prepare",),
+    ("cover", "preview"),
     ("localise",),
     ("audit",),
     ("config", "validate"),

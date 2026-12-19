@@ -54,3 +54,24 @@ Inspection took about 20% less time. Reusing the chart, its conversion and its p
 an appreciable difference for the illustrated book. On short builds the external checker still
 dominates; the small differences there may be ordinary run-to-run variation. Compare runs on
 the same machine rather than treating these numbers as thresholds.
+
+## Assisted preparation, measured separately
+
+Use an ordinary short article in a configured Workspace. In fresh conversations with the same
+agent, model, reader and source, request a local book first without custom art, then with it.
+Use separate output locations; keep network conditions and existing image caches comparable.
+Time from the request to handoff, excluding time waiting for human decisions. For artwork, time
+from choosing a direction through viewing the last preview, including generation and tool waits.
+Check both books before comparing speed: preservation, EPUBCheck, actionable warnings, and for
+custom art, recognition at thumbnail size and fidelity to the writing and profile.
+
+Design targets, not timeouts: under 30 seconds without artwork; 30–60 seconds for artwork and
+visual review; 1–2 minutes total with artwork. Normally expect one inspection (localisation can
+supply it), one preview round, one full preparation, no artwork-only web requests and no artwork
+subagent. Count the final packaging rasterisation separately from the preview render.
+
+From the conversation and tool results count model turns, tool calls (including parallel calls),
+inspections, renders, builds and external requests by purpose. Compare bytes returned to the
+agent, not just bytes retained on disk. Note repeated lookups, manual transformations and why a
+retry was necessary. Report unobserved counts as unknown. Compare several runs and give ranges
+before inferring a speedup. No product telemetry or per-book timing files are needed.

@@ -25,9 +25,9 @@ Use this set together. Keep a working copy of `canonical-document.json` for furt
 retain its downloaded image locations. Localisation alone consumes no words and needs no token
 declaration. Finish any repair and cover work before building.
 
-For one book add the three input options below to the planned `--ready` command. For an Inbox
-candidate keep `--expected-source-hash` too. This example uses `--output` **only** for a
-standalone CLI build to a named path:
+For one book add `--from-inspection article.localised` to the planned `--ready` command.
+Use `--canonical-document COPY` only for additional repairs. For an Inbox candidate keep
+`--expected-source-hash` too. The equivalent explicit inputs for a standalone CLI build are:
 
 ```
 galley prepare article.md --profile x4-crosspoint --output article.epub \

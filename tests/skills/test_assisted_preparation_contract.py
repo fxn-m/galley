@@ -86,21 +86,15 @@ def test_assisted_preparation_validates_workspace_before_profile_or_source_work(
     assert "only after validation exits `0`" in gate
 
 
-def test_assisted_preparation_inspects_before_it_classifies_or_changes_the_source(
+def test_assisted_preparation_reuses_inspection_or_localisation_before_building(
     installed_contracts: str,
 ) -> None:
-    """Every journey begins from inspection evidence and classifies the work internally before
-    repair, cover work, Localisation or final preparation can change or package the source."""
-
-    text = installed_contracts
-    inspect = text.index("galley inspect SOURCE", text.index("# Prepare one book"))
-    prepare = text.index("galley prepare SOURCE")
-    assert inspect < prepare
-    between = text[inspect:prepare]
+    text = installed_contracts.split("# Prepare one book")[1]
+    before, build = text.split("galley prepare SOURCE")
+    assert "galley inspect SOURCE" in before
     for resource in ("localisation.md", "repair-conventions.yaml", "cover-artwork.md"):
-        assert f"]({resource})" in between
-    assert "Routine Assisted Preparation" in between
-    assert "Repairing Assisted Preparation" in between
+        assert f"]({resource})" in before
+    assert "--from-inspection" in build
 
 
 def test_assisted_preparation_plainly_explains_a_later_repair_without_internal_labels(
@@ -140,32 +134,11 @@ def test_assisted_preparation_keeps_semantic_and_editorial_repair_choices_with_t
     assert "ask the user" in boundary.casefold()
 
 
-def test_assisted_preparation_delegates_complete_cover_ownership_with_a_main_agent_fallback(
-    installed_contracts: str,
-) -> None:
-    """A focused cover subagent owns the creative loop without duplicate review; the main agent
-    owns that whole loop only when delegation is unavailable."""
-
-    text = installed_contracts
-    cover = text[text.index("](cover-artwork.md)") : text.index("galley prepare SOURCE")]
-
-    assert "focused cover subagent" in cover
-    assert all(
-        responsibility in cover
-        for responsibility in (
-            "interpretation",
-            "identity-cue research",
-            "SVG creation",
-            "rendering",
-            "visual judgment",
-            "revision",
-        )
-    )
-    assert "main agent" in cover
-    assert all(fact in cover for fact in ("rasterised", "referenced", "packaged"))
-    assert "second creative or visual review" in cover
-    assert "delegation is unavailable" in cover
-    assert "complete cover role" in cover
+def test_artwork_is_direct_and_independent_of_document_repair(installed_contracts: str) -> None:
+    before = installed_contracts.split("galley prepare SOURCE")[0]
+    assert "directly" in before and "--cover" in before
+    assert "without rewriting title or author metadata" in before
+    assert "local-only" in installed_contracts
 
 
 def test_assisted_preparation_batches_repairs_and_parallelises_only_independent_work(
@@ -195,17 +168,6 @@ def test_assisted_preparation_always_finishes_with_a_ready_artifact(
         assert text.index(f"]({handoff})") > published
 
 
-def test_assisted_preparation_adds_no_orchestration_or_timing_system(
-    installed_contracts: str,
-) -> None:
-    """The skill keeps the settled no-timing boundary and does not describe a hidden runtime
-    subsystem for what remains an agent-guided use of Galley's existing interfaces."""
-
-    assert "existing public interfaces" in installed_contracts
-    assert "no extra workflow record, timer or telemetry" in installed_contracts
-    assert "timing isn't a success measure" in installed_contracts
-
-
 def test_routine_assisted_preparation_does_the_named_conversion_work(
     installed_contracts: str, tmp_path: Path
 ) -> None:
@@ -226,7 +188,7 @@ def test_routine_assisted_preparation_does_the_named_conversion_work(
         "INSPECTION.galley": str(inspection),
     }
     for command in commands:
-        assert "--json" in command
+        assert "--summary" in command
         arguments = [values[arg] if arg in values else arg for arg in command]
         result = run_cli(*arguments, environment=environment)
         assert result.returncode == 0, result.stdout
@@ -237,11 +199,10 @@ def test_routine_assisted_preparation_does_the_named_conversion_work(
     assert len(ready_reports(workspace)) == 1
     assert source.read_bytes() == original
 
-    for option in ("--inspection-report", "--canonical-document", "--preservation-baseline"):
+    for option in ("--from-inspection", "--canonical-document"):
         assert option in workflow
     assert "--expected-missing-tokens" in workflow
     assert "material caveats" in workflow
-    assert "without rewriting title or author metadata" in workflow
     assert "later eval or device-read" in workflow
     assert "Predicted Verdict" not in workflow
     assert "Do not write a technical report, helper script, or extra note" in workflow

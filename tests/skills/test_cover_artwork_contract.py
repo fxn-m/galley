@@ -1,115 +1,58 @@
-"""Hold the installed cover-authoring guide to its creative contract."""
+"""The installed guide leads from the writing to an inspected, verified cover."""
 
+import json
 from pathlib import Path
 
-import pytest
-
 from tests.skills.skill_fixtures import isolated_home
+from tests.support.image_fixtures import artwork
+from tests.support.markdown_fixtures import PLAIN_BOOK, write_markdown
 from tests.support.public_cli import run_cli
 
-GUIDE = Path("src/galley/skills/galley/resources/cover-artwork.md")
 
-
-@pytest.fixture(scope="module")
-def installed_guides(tmp_path_factory: pytest.TempPathFactory) -> str:
-    root = tmp_path_factory.mktemp("cover-guide-contract")
-    target = root / "installed-skills-0"
+def test_installed_guide_keeps_creative_choice_and_operational_checks(tmp_path: Path) -> None:
+    target = tmp_path / "skills"
     result = run_cli(
         "skill",
         "install",
         "--target",
         str(target),
         "--json",
-        environment=isolated_home(root / "home-0"),
+        environment=isolated_home(tmp_path / "home"),
     )
     assert (result.returncode, result.stderr) == (0, "")
     installed = target / "galley" / "resources" / "cover-artwork.md"
-    assert installed.read_bytes() == GUIDE.read_bytes()
-    return installed.read_text(encoding="utf-8")
+    guide = " ".join(installed.read_text().split())
+    assert "writing" in guide and "preferences" in guide
+    assert "self-contained SVG" in guide and "font_family" in guide
+    assert "galley cover preview" in guide
+    assert "Open the PNG" in guide
+    assert all(view in guide for view in ("full size", "thumbnail", "reduced-level"))
+    assert "--cover" in guide and "--replace-cover" in guide
+    assert "--summary" in guide
 
-
-def section(text: str, start: str, end: str) -> str:
-    return " ".join(text[text.index(start) : text.index(end)].split())
-
-
-def test_cover_author_researches_then_chooses_identity_direction(
-    installed_guides: str,
-) -> None:
-    text = installed_guides
-    research = section(text, "## Understand the work", "## State one governing idea")
-    assert "search the web" in research
-    assert all(trail in research for trail in ("URLs consulted", "concrete cue"))
-    assert all(direction in research for direction in ("established visual identity", "original"))
-    assert all(token in research for token in ("palette", "typography", "grid", "image treatment"))
-    assert "not an ingredient list" in research
-    assert "compare against recent Galley covers" in research
-
-
-def test_cover_author_commits_to_one_idea_and_restrained_copy(
-    installed_guides: str,
-) -> None:
-    text = installed_guides
-    idea = section(text, "## State one governing idea", "## Establish composition before detail")
-    assert "Write one sentence" in idea
-    assert "one dominant form" in idea
-    assert "make every other element serve it" in idea
-    assert all(hard in idea for hard in ("person", "animal", "machine", "anatomical and spatial"))
-    assert all(copy in idea for copy in ("exact title", "known author", "never invent"))
-    assert all(extra in idea for extra in ("synopsis", "quotation", "tagline", "badge"))
-    assert "title the artwork" in idea
-
-
-def test_cover_author_proves_the_grid_before_drawing_detail(
-    installed_guides: str,
-) -> None:
-    text = installed_guides
-    composition = section(
-        text, "## Establish composition before detail", "## Author one self-contained SVG"
+    # Exercise the actual handoff: the hashes an agent is asked to compare must be
+    # available without reading a second preview or unpacking an EPUB.
+    svg = artwork(tmp_path)
+    source = write_markdown(tmp_path / "book.md", PLAIN_BOOK)
+    preview = run_cli("cover", "preview", str(svg), "-p", "x4", "--json")
+    assert preview.returncode == 0, preview.stdout
+    facts = json.loads(preview.stdout)
+    assert Path(facts["path"]).is_file()
+    book = run_cli(
+        "prepare",
+        str(source),
+        "-p",
+        "x4",
+        "--ready",
+        "--workspace",
+        str(tmp_path / "books"),
+        "--cover",
+        str(svg),
+        "--summary",
     )
-    assert all(
-        decision in composition
-        for decision in (
-            "rough block composition",
-            "primary alignment",
-            "title area",
-            "negative space",
-        )
-    )
-    assert "thumbnail size" in composition
-    assert "Cropping and overlap must already look intentional" in composition
-    assert "revise the grid" in composition
-    assert "not every cue you found" in composition
-    assert "own block composition" in composition
-    artwork = section(text, "## Author one self-contained SVG", "## Render and judge the whole")
-    assert "original lettering as SVG paths" in artwork
-    assert "licence permits that use" in artwork
-
-
-def test_cover_author_judges_the_whole_render_not_a_motif_checklist(
-    installed_guides: str,
-) -> None:
-    text = installed_guides
-    review = section(text, "## Render and judge the whole", "## Verify on the final prepare")
-    assert all(view in review for view in ("full size", "small library thumbnail", "quantised"))
-    assert all(
-        whole in review
-        for whole in ("one hierarchy", "alignments", "cropping", "overlaps", "empty space")
-    )
-    assert "revise the grid or governing idea" in review
-    assert "rather than adding another motif" in review
-    assert "viewed a render made after the last edit" in review
-    assert all(handoff in review for handoff in ("one-line idea", "research trail"))
-
-
-def test_cover_author_checks_raster_facts_on_the_final_ready_prepare(
-    installed_guides: str,
-) -> None:
-    text = installed_guides
-    verify = " ".join(text[text.index("## Verify on the final prepare") :].split())
-    assert "rendered SVG previews" in verify
-    assert "one final `--ready` prepare" in verify
-    assert "not on a throwaway preview book" in verify
-    assert "--output BOOK.epub" not in text
-    assert "--ready" in verify
-    assert "packaged.renderer" in verify
-    assert "bundled font" in verify
+    assert book.returncode == 0, book.stdout
+    cover = json.loads(book.stdout)["cover"]
+    for key in ("source_sha256", "packaged_sha256"):
+        assert key in guide and facts[key] == cover[key]
+    assert cover["artifact_sha256"] == cover["packaged_sha256"]
+    assert cover["cover"] and cover["referenced"] and cover["messages"] == []

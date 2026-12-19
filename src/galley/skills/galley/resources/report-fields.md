@@ -57,11 +57,11 @@ independently. Markdown has no extraction section; check visible markers and def
 
 ## Which cover the book carries
 
-`preparation.images.cover` states whether the packaged cover is a **Default Cover** or a
-source `cover-image`. A Default Cover is title-and-author presentation produced by preparation
-when the source named no cover; the fact carries the title and author it presents. A source
-`cover-image` stands, and a body image is never promoted to the cover. The same distinction is
-on the cover's own record as `origin`.
+`canonical_document.has_cover_image` reports declared cover metadata. The `origin` in
+`preparation.images.cover` and on its image record distinguishes `source-cover-image`,
+`cover-artwork` supplied with `--cover`, and `default-cover` composed from title and author.
+A body image is never promoted to the cover. For supplied artwork compare the SVG and PNG
+hashes with the [preview](cover-artwork.md) and the artifact's declared, referenced PNG.
 
 ## How far the figures were reduced
 
