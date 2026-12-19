@@ -73,6 +73,29 @@ def test_preparation_probes_each_tool_once_and_still_runs_every_native_operation
     assert result.report["galley"]["dependencies"]["resvg"] == "0.48.1"
 
 
+def test_identical_illustrations_are_rasterised_once_but_keep_their_own_paths(
+    tmp_path: Path,
+) -> None:
+    resvg, log = recording_command(tmp_path, "resvg")
+    svg = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="20"><circle r="8"/></svg>'
+    for name in ("one.svg", "two.svg"):
+        _ = (tmp_path / name).write_text(svg, encoding="utf-8")
+    source = tmp_path / "repeated.md"
+    _ = source.write_text("# Repeated\n\n![One](one.svg)\n\n![Two](two.svg)\n\n![Three](one.svg)\n")
+    result = prepare(tmp_path, source, environment={"GALLEY_RESVG": str(resvg)})
+    assert log.read_text().splitlines().count("--skip-system-fonts") == 2  # figure and cover
+    records = result.report["preparation"]["images"]["records"][:3]
+    assert [Path(entry["source"]["path"]).name for entry in records] == [
+        "one.svg",
+        "two.svg",
+        "one.svg",
+    ]
+    assert len({entry["artifact"]["path"] for entry in records}) == 1
+    paths = [result.evidence / entry["previews"]["viewing"] for entry in records]
+    assert len(set(paths)) == 3
+    assert len({path.read_bytes() for path in paths}) == 1
+
+
 @pytest.mark.parametrize("version", ["pandoc 2.0\n", ""])
 def test_preparation_reuses_incompatible_and_unanswered_version_observations(
     tmp_path: Path, version: str

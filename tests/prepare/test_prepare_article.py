@@ -98,6 +98,7 @@ def test_an_illustrated_article_carries_its_images_into_the_book(tmp_path: Path)
         )
         assert record["alt"] == "a figure the essay explains"
         assert record["source"]["path"].startswith("http://127.0.0.1:")
+        assert (journey.evidence / record["previews"]["source"]).is_file()
         assert record["artifact"]["referenced"] is True
 
 

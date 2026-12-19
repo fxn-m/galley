@@ -7,12 +7,12 @@ decided by a filename, and the file written into the packaging workspace always 
 bytes measured — preserved or produced.
 """
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 from pathlib import Path
 
 from galley.profile.compatibility import Verdict
-from galley.images.normalisation import ImageRule, image_rule, normalise
+from galley.images.normalisation import ImageRule, image_rule, needs_rotation, normalise
 from galley.images.support import device_support
 from galley.images.measurement import ImageMeasurement, measure_image
 from galley.images.resolution import ResourceOrigin, resolved_bytes
@@ -64,6 +64,7 @@ class PackagedResource:
     fits: bool
     transform: str
     packaged: Packaged
+    preview_source: Path | None = None
 
 
 @dataclass
@@ -78,20 +79,31 @@ class ResourcePreparation:
     origin: ResourceOrigin
     workspace: Path
     prepared: dict[str, PackagedResource] = field(default_factory=dict[str, PackagedResource])
+    resolved: dict[str, PackagedResource] = field(default_factory=dict, init=False)
     rule: ImageRule = field(init=False)
 
     def __post_init__(self) -> None:
         self.rule = image_rule(self.profile)
 
     def resolve(self, src: str, name: str) -> PackagedResource | str:
+        if src in self.resolved:
+            return self.resolved[src]
         resolved = resolved_bytes(self.origin, src)
         if isinstance(resolved, str):
             return resolved
-        return self.hold(resolved.data, resolved.display, name)
+        result = self.hold(resolved.data, resolved.display, name)
+        if isinstance(result, PackagedResource):
+            self.resolved[src] = result
+        return result
 
     def hold(self, data: bytes, display: str, name: str) -> PackagedResource | str:
+        digest = sha256(data).hexdigest()
+        if digest in self.prepared:
+            # Same bytes under another name: share the work, not the source attribution.
+            return replace(self.prepared[digest], source=display)
         resource = _packaged_bytes(
             data,
+            digest=digest,
             display=display,
             profile=self.profile,
             rule=self.rule,
@@ -100,12 +112,14 @@ class ResourcePreparation:
         )
         if isinstance(resource, str):
             return resource
-        return self.prepared.setdefault(resource.digest, resource)
+        self.prepared[digest] = resource
+        return resource
 
 
 def _packaged_bytes(
     data: bytes,
     *,
+    digest: str,
     display: str,
     profile: dict[str, object],
     rule: ImageRule,
@@ -120,9 +134,19 @@ def _packaged_bytes(
     support = device_support(profile, measurement)
     fits = rule.fits(measurement)
     stated = _stated(rule, measurement, support, fits=fits)
-    if stated is not None:
+    if stated is not None and not needs_rotation(data):
         packaged = _written(data, workspace / f"{name}{stated}", measurement)
-        return _resource(data, display, measurement, support, fits, PRESERVED, packaged)
+        return PackagedResource(
+            display,
+            digest,
+            len(data),
+            measurement,
+            support,
+            fits,
+            PRESERVED,
+            packaged,
+            packaged.path,
+        )
     transformed = normalise(data, measurement, rule, workspace / name)
     if transformed.data is None or transformed.measurement is None:
         return transformed.reason or "decode-failure"
@@ -134,7 +158,15 @@ def _packaged_bytes(
         frames=transformed.frames,
         renderer=None if transformed.renderer is None else transformed.renderer.facts,
     )
-    return _resource(data, display, measurement, support, fits, NORMALISED, packaged)
+    # A URL, inline label or changed local path cannot reproduce the measured bytes.
+    # Keep one temporary raster per digest; never look up the display name as a file.
+    snapshot = None
+    if transformed.renderer is None:
+        snapshot = workspace / f"{name}.original"
+        _ = snapshot.write_bytes(data)
+    return PackagedResource(
+        display, digest, len(data), measurement, support, fits, NORMALISED, packaged, snapshot
+    )
 
 
 def _stated(
@@ -172,25 +204,4 @@ def _written(
         scale_percent=scale_percent,
         frames=frames,
         renderer=renderer,
-    )
-
-
-def _resource(
-    data: bytes,
-    display: str,
-    measurement: ImageMeasurement,
-    support: Verdict,
-    fits: bool,
-    transform: str,
-    packaged: Packaged,
-) -> PackagedResource:
-    return PackagedResource(
-        source=display,
-        digest=sha256(data).hexdigest(),
-        byte_size=len(data),
-        measurement=measurement,
-        support=support,
-        fits=fits,
-        transform=transform,
-        packaged=packaged,
     )

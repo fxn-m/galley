@@ -120,6 +120,29 @@ def image_rule(profile: dict[str, object]) -> ImageRule:
     )
 
 
+def needs_rotation(data: bytes) -> bool:
+    """Don't rely on a reader to apply the camera's EXIF rotation or mirror flag."""
+
+    if b"Exif\x00\x00" not in data and b"eXIf" not in data:
+        return False
+    try:
+        with Image.open(BytesIO(data)) as opened:
+            return opened.getexif().get(274, 1) in range(2, 9)
+    except OSError, ValueError, Image.DecompressionBombError:
+        return False
+
+
+def first_frame(opened: Image.Image) -> Image.Image:
+    """Orient pixels and map 16-bit grey to eight bits before Pillow can clip it at 255."""
+
+    opened.seek(0)
+    ImageOps.exif_transpose(opened, in_place=True)
+    if opened.mode == "I;16":
+        # Pillow exposes PNG greyscale samples in little-endian order. Keep the high byte.
+        return Image.frombytes(GREY, opened.size, opened.tobytes()[1::2])
+    return opened
+
+
 def normalise(
     data: bytes, measurement: ImageMeasurement, rule: ImageRule, workspace: Path
 ) -> Normalisation:
@@ -155,7 +178,7 @@ def _converted(opened: Image.Image, rule: ImageRule) -> tuple[bytes, int, int, b
     """Decode one frame, keep alpha, fit the panel without upscaling, and encode PNG."""
 
     frames = int(getattr(opened, "n_frames", 1))
-    opened.seek(0)
+    opened = first_frame(opened)
     alpha = _transparent(opened)
     mode = rule.mode(alpha=alpha)
     if mode is None:
@@ -189,8 +212,12 @@ def _transparent(opened: Image.Image) -> bool:
         return True
     if opened.mode not in ALPHA_MODES:
         return False
-    channel = opened.convert("RGBA").getchannel("A")
-    return min(channel.tobytes()) < LEVEL_MAXIMUM
+    channel = (
+        opened.getchannel("A")
+        if opened.mode in {"RGBA", "LA"}
+        else opened.convert("RGBA").getchannel("A")
+    )
+    return channel.getextrema()[0] != LEVEL_MAXIMUM
 
 
 def _target(width: int, height: int, rule: ImageRule) -> tuple[int, int]:

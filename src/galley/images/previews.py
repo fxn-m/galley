@@ -22,6 +22,7 @@ from galley.images.normalisation import (
     LEVEL_MAXIMUM,
     PNG_FORMAT,
     ImageRule,
+    first_frame,
 )
 from galley.images.preparation import ImagePreparation
 from galley.images.references import ImageReference
@@ -34,8 +35,8 @@ PREPARED = "prepared"
 VIEWING = "viewing"
 PREVIEW_NOTE = (
     "A source preview, the prepared bytes, and a viewing preview quantised to the panel's own "
-    "level count. The viewing preview shows how the device would present these bytes; it is not "
-    "the resource the book carries."
+    "level count where known. Previews use a white background for transparency. They approximate "
+    "contrast, not reader margins, dithering, dark mode or the final device rendering."
 )
 
 
@@ -52,10 +53,22 @@ def previews(preparation: ImagePreparation, rule: ImageRule) -> list[Preview]:
     """Render every reference's previews, skipping any the renderers cannot produce."""
 
     rendered: list[Preview] = []
+    cache: dict[str, dict[str, bytes]] = {}
     for reference in preparation.references:
-        preview = _preview(reference, rule)
-        if preview is not None:
-            rendered.append(preview)
+        resource = reference.resource
+        if resource.digest not in cache:
+            cache[resource.digest] = _render(reference, rule)
+        previews = cache[resource.digest]
+        if not previews:
+            continue
+        stem = reference.identifier
+        suffix = resource.packaged.path.suffix
+        names = {
+            kind: f"{stem}-{kind}{suffix if kind == PREPARED else '.png'}" for kind in previews
+        }
+        files = {kind: f"{PREVIEWS}/{name}" for kind, name in names.items()}
+        payloads = {names[kind]: payload for kind, payload in previews.items()}
+        rendered.append(Preview(reference=stem, files=files, payloads=payloads))
     return rendered
 
 
@@ -77,7 +90,7 @@ def preview_files(rendered: list[Preview]) -> dict[str, dict[str, str]]:
     return {preview.reference: preview.files for preview in rendered}
 
 
-def _preview(reference: ImageReference, rule: ImageRule) -> Preview | None:
+def _render(reference: ImageReference, rule: ImageRule) -> dict[str, bytes]:
     """Render what can be rendered for one reference, and leave out what cannot.
 
     A source preview is a decode of the source's own bytes, so a format Pillow does not read —
@@ -86,18 +99,17 @@ def _preview(reference: ImageReference, rule: ImageRule) -> Preview | None:
     """
 
     resource = reference.resource
-    stem = reference.identifier
     prepared = _read(resource.packaged.path)
     if prepared is None:
-        return None
-    rendered = (
-        (SOURCE, f"{stem}-{SOURCE}.png", _rendered(_fitted, _read(Path(resource.source)), rule)),
-        (PREPARED, f"{stem}-{PREPARED}{resource.packaged.path.suffix}", prepared),
-        (VIEWING, f"{stem}-{VIEWING}.png", _rendered(_viewing, prepared, rule)),
-    )
-    payloads = {name: payload for _, name, payload in rendered if payload is not None}
-    files = {kind: f"{PREVIEWS}/{name}" for kind, name, payload in rendered if payload is not None}
-    return Preview(reference=stem, files=files, payloads=payloads)
+        return {}
+    source = resource.preview_source
+    original = prepared if source == resource.packaged.path else _read(source) if source else None
+    rendered = {
+        SOURCE: _rendered(_fitted, original, rule),
+        PREPARED: prepared,
+        VIEWING: _rendered(_viewing, prepared, rule),
+    }
+    return {kind: payload for kind, payload in rendered.items() if payload is not None}
 
 
 def _read(path: Path) -> bytes | None:
@@ -124,9 +136,18 @@ def _fitted(data: bytes, rule: ImageRule) -> bytes | None:
     """Show the source at panel size with its own colour intact, for the colour comparison."""
 
     with Image.open(BytesIO(data)) as opened:
-        opened.seek(0)
-        image = opened.convert("RGB" if opened.mode not in {"L", "LA"} else opened.mode)
-        return _encoded(_contained(image, rule))
+        return _encoded(_contained(_on_paper(first_frame(opened)), rule))
+
+
+def _on_paper(image: Image.Image) -> Image.Image:
+    """Show transparent ink against white, not the colour hidden under the alpha mask."""
+
+    if image.has_transparency_data:
+        rgba = image.convert("RGBA")
+        paper = Image.new("RGB", image.size, "white")
+        paper.paste(rgba, mask=rgba.getchannel("A"))
+        return paper
+    return image if image.mode in {GREY, "RGB"} else image.convert("RGB")
 
 
 def _viewing(data: bytes, rule: ImageRule) -> bytes | None:
@@ -143,9 +164,8 @@ def _viewing(data: bytes, rule: ImageRule) -> bytes | None:
     table = bytes(round(round(value / step) * step) for value in range(LEVEL_MAXIMUM + 1))
     with Image.open(BytesIO(data)) as opened:
         opened.seek(0)
-        image = _contained(opened.convert(GREY), rule)
-        levelled = bytes(table[value] for value in image.tobytes())
-        return _encoded(Image.frombytes(GREY, image.size, levelled))
+        image = _contained(_on_paper(opened).convert(GREY), rule)
+        return _encoded(Image.frombytes(GREY, image.size, image.tobytes().translate(table)))
 
 
 def _contained(image: Image.Image, rule: ImageRule) -> Image.Image:

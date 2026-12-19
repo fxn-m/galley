@@ -7,6 +7,7 @@ that as one function is what makes "the repaired form passes through the same pi
 about the code rather than a claim about it.
 """
 
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import cast
@@ -27,7 +28,6 @@ from galley.images.resources import ResourceOrigin
 from galley.locations import display_path
 from galley.observations import merged_observations
 from galley.output.publication import Collision, Destination, stage
-from galley.document.canonical import canonical_digest
 from galley.tools.packaging import BookMetadata, artifact_identifier, package_epub3
 from galley.transforms.raw_html import malformed_documents
 from galley.transforms.working_copy import (
@@ -74,6 +74,7 @@ def packaged(
     reading = cast(SourceMeasurement, inspection.reading)
     ast = cast(dict[str, object], document["pandoc"])
     depth = toc_depth(profile)
+    canonical = cast(dict[str, object], inspection.report["canonical_document"])
     with TemporaryDirectory() as workspace:
         copy = working_copy(
             profile,
@@ -92,7 +93,7 @@ def packaged(
             metadata=BookMetadata(
                 title=cast(str, document["title"]),
                 author=cast(str | None, document["author"]),
-                identifier=artifact_identifier(canonical_digest(document)),
+                identifier=artifact_identifier(cast(str, canonical["sha256"])),
                 language=inspection.language.value,
                 translations=inspection.language.translations,
             ),
@@ -108,12 +109,16 @@ def packaged(
         publication = destination.publication_for(packaging.artifact, cast(str, document["title"]))
         if isinstance(publication, Collision):
             return artifact_collided(report, inspection, publication)
-        assessed = assess_artifact(
-            profile, packaging.artifact, display=display_path(publication.output)
-        )
-        if isinstance(assessed, Unreadable):
-            return candidate_unreadable(report, inspection, publication, assessed)
-        rendered = previews(copy.images, image_rule(profile))
+        # Previews read only the staged image files. Render them while EPUBCheck and the
+        # archive audit read the separate candidate, joining before the workspace closes.
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            pending = worker.submit(previews, copy.images, image_rule(profile))
+            assessed = assess_artifact(
+                profile, packaging.artifact, display=display_path(publication.output)
+            )
+            if isinstance(assessed, Unreadable):
+                return candidate_unreadable(report, inspection, publication, assessed)
+            rendered = pending.result()
         evidence = preview_payloads(rendered)
         report = published_images(report, copy, assessed.facts, preview_files(rendered))
         report = with_assessment(

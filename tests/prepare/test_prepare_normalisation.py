@@ -1,6 +1,7 @@
 """Incompatible images become the profile's safe form, and the book proves every one survived."""
 
 import json
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -131,6 +132,43 @@ def test_preparation_normalises_images_and_preserves_their_artifact_relationship
     assert report["compatibility"]
     for result in report["compatibility"]:
         assert result["verdict"] != "false"
+
+
+def test_deep_grey_tones_and_transparent_text_stay_distinct(tmp_path: Path) -> None:
+    ramp = Image.new("I;16", (4, 1))
+    for x, value in enumerate((0, 21845, 43690, 65535)):
+        ramp.putpixel((x, 0), value)
+    ramp.save(tmp_path / "ramp.png")
+    ink = Image.new("RGBA", (2, 1), (0, 0, 0, 0))
+    ink.putpixel((1, 0), (0, 0, 0, 255))
+    ink.save(tmp_path / "ink.png")
+    source = write_markdown(
+        tmp_path / "tones.md", "# Tones\n\n![Ramp](ramp.png)\n\n![Ink](ink.png)\n"
+    )
+    journey = prepare(tmp_path, source)
+    images = records(journey.report)
+    book = PreparedEpub(journey.output)
+    payload = book.media_resources()[images["ramp.png"]["artifact"]["path"].removeprefix("EPUB/")]
+    with Image.open(BytesIO(payload)) as image:
+        assert image.get_flattened_data() == (0, 85, 170, 255)
+    for kind in ("source", "viewing"):
+        with Image.open(journey.evidence / images["ink.png"]["previews"][kind]) as preview:
+            assert preview.convert("L").get_flattened_data() == (255, 0)
+    assert images["ink.png"]["packaged"]["alpha"] is True
+
+
+def test_rotated_phone_photo_has_upright_pixels_before_fitting(tmp_path: Path) -> None:
+    photo = Image.new("RGB", (240, 160), "grey")
+    exif = Image.Exif()
+    exif[274] = 6
+    photo.save(tmp_path / "phone.jpg", exif=exif)
+    source = write_markdown(tmp_path / "portrait.md", "# Portrait\n\n![Portrait](phone.jpg)\n")
+    journey = prepare(tmp_path, source)
+    entry = records(journey.report)["phone.jpg"]
+    for kind in ("source", "prepared", "viewing"):
+        with Image.open(journey.evidence / entry["previews"][kind]) as preview:
+            assert preview.size == (160, 240)
+            assert preview.getexif().get(274, 1) == 1
 
 
 def test_responsive_candidates_are_recorded_and_removed(tmp_path: Path) -> None:
