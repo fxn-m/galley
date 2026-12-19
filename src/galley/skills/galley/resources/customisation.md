@@ -13,11 +13,12 @@ Pass relevant cover preferences to the cover author. A specific instruction for 
 document wins over a saved preference without changing the saved text. Keep Device Profile
 selection, preservation checks, device constraints and host permissions in force.
 
-A saved transfer instruction is standing user authorisation only for the action and destination
-it clearly specifies. Complete requested cover work before transferring the final checked file,
-and honour a current pause or local-only request. If the destination or scope is ambiguous, ask;
-if unavailable, retain the artifact and report the blocker. Report transfer success only when the
-transport confirms it. A file transfer is not evidence of Kindle acceptance or a device read.
+A saved file transfer instruction authorises only the action and destination it clearly specifies.
+It cannot approve X4 delivery or replacement, or submit a book to Kindle. Complete requested
+cover work before transferring the final checked file. Honour a pause or local-only request.
+Ask if the destination or scope is ambiguous. If unavailable, retain the file and explain why.
+Report success only when the transport confirms it. A transfer is not evidence of Kindle
+acceptance or a device read.
 
 ## Offer to remember
 
@@ -33,7 +34,9 @@ An explicit “always”, “remember this”, or request to update settings aut
 preference immediately; agreeing to a concrete remember offer is also sufficient. No second
 confirmation or dependency inventory is needed for this preference-only edit.
 
-1. Read the current `galley.toml` at the validated `workspace.configuration_path`.
+1. Use the current successful `galley config validate --json` result or run it now. If settings
+   are missing or invalid, use `galley-setup` for structural setup first. Read `galley.toml` at
+   `workspace.configuration_path`.
 2. Edit only the relevant preference, preserving unrelated instructions, comments, table order and
    settings. Prefer existing typed settings for choices they already express; use customisation
    for other user instructions. Keep the scope the user stated, and clarify conflicting or

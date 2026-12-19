@@ -1,11 +1,11 @@
 # X4: continue from preparation into separately authorised Delivery
 
-This branch begins only after one-source X4 preparation has published its Ready Artifact. Assisted
-Preparation is complete; Delivery is a separate action with its own fresh evidence and authority.
+Start with the exact published X4 file. For a local-only request, stop at the file. Otherwise
+plan before offering to send. A saved preference or cover decision cannot approve delivery.
 
 ## Read the plan underneath the conversation
 
-Resolve the logical host and destination from the Workspace or the user's explicit request, then
+Use the validated host and destination unless the user specified others, then
 freeze the Ready Artifact, logical host and destination in the read-only command:
 
 ```text
@@ -37,8 +37,9 @@ logical host.
 
 ## Branch on the fresh result
 
-- `already-delivered`: say the exact file is already on the X4; no upload occurred.
-- `destination-collision`: explain that the same name belongs to different bytes and present the
+- `already-delivered`: say a file of that name and size is already on the X4; no upload occurred.
+  The listing doesn't compare content hashes.
+- `destination-collision`: explain that the same name has a different size and present the
   replacement decision. Only a separate explicit approval that names replacement authorises the
   following command.
 
@@ -57,3 +58,4 @@ Translate the concrete outcome and next action. Low-level exceptions, addresses,
 record paths stay in retained evidence until the user asks. Direct `galley deliver` invocation is
 already non-interactive authorization; this conversational approval applies only to this
 one-source continuation and leaves the Inbox run's finite batch approval unchanged.
+For a reading test, use [the X4 checks](device-read.md#xteink-x4-with-crosspoint).

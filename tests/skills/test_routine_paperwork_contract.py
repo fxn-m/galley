@@ -44,12 +44,12 @@ def test_routine_paths_leave_assessment_for_a_later_eval_or_device_read(
     assessment = " ".join(texts["assessment"].split())
     assisted = " ".join(texts["assisted"].split())
 
-    assert "Leave an Agent Assessment for a later eval or device-read" in skill
+    assert "](resources/assessment.md)" in skill
     assert "only when a later eval or device-read needs one" in skill
     assert "Read compact Report facts" in skill
     assert "Predicted Verdict in an assessment" not in skill
     assert "Do not write a technical report, helper script, or extra note" in skill
-    assert "Leave an Agent Assessment and Predicted Verdict for a later eval" in inbox
-    assert "Do not write a technical report, helper script, or extra note" in inbox
+    for path in (inbox, assisted):
+        assert "](assessment.md)" in path
+        assert "Predicted Verdict" not in path
     assert "without writing that file" in assessment
-    assert "Do not write a technical report, helper script, or extra note" in assisted

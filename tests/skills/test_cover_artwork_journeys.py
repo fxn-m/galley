@@ -43,15 +43,14 @@ def test_one_source_preparation_reads_the_setting_from_config_validate(
     skill = " ".join(texts["skill"].split())
 
     assert "Read `cover_artwork` from the successful `config validate`" in assisted
-    assert "Silence follows that setting" in assisted
-    assert "Read `cover_artwork` from the successful `config validate`" in skill
-    assert "Setting off, or omitted" in assisted
-    assert "Do not start a cover agent" in assisted
-    assert "Setting on, and no source `cover-image`" in assisted
-    assert "source `cover-image` stands even when the setting is on" in assisted
-    assert "Make a nice cover for this one" in assisted
+    assert skill.index("galley config validate") < skill.index("resources/assisted-preparation.md")
+    assert "A source `cover-image` stands" in assisted
+    assert "use `value` (off if omitted)" in assisted
+    assert "skip artwork entirely" in assisted
+    assert "When on, follow [the cover guide](cover-artwork.md)" in assisted
+    assert "make a nice cover for this one" in assisted
     assert "plain cover only" in assisted
-    assert "overrides the setting for this request only" in assisted
+    assert "overrides it for this request only" in assisted
 
 
 def test_inbox_preparation_never_authors_cover_artwork(
@@ -63,7 +62,7 @@ def test_inbox_preparation_never_authors_cover_artwork(
 
     assert "Inbox preparation never authors Cover Artwork" in inbox
     assert "regardless of the Workspace setting" in inbox
-    assert "Inbox preparation never authors Cover Artwork" in skill
+    assert "](resources/galley-my-inbox.md)" in skill
 
 
 def test_a_later_cover_change_is_a_new_artifact_with_a_new_send(
@@ -73,8 +72,8 @@ def test_a_later_cover_change_is_a_new_artifact_with_a_new_send(
     assisted = " ".join(texts["assisted"].split())
     delivery = " ".join(texts["delivery"].split())
 
-    assert "Send it to X4?" in assisted
-    assert "Artwork and send are never one question" in assisted
+    assert "](x4-delivery.md)" in assisted
+    assert "A new file needs its own delivery decision" in assisted
     assert "Artwork and send are never one question" in delivery
     assert "later cover change" in assisted
     assert "new Ready Artifact" in assisted

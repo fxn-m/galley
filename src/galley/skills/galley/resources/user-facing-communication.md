@@ -1,69 +1,24 @@
-# Talking to the reader
+# Talk to the reader
 
-Galley keeps two surfaces deliberately different. Its technical surface is exact: commands,
-Reports, evidence, assessments, hashes and formal workflow states. Its conversational surface is
-plain: what is happening, what matters to the reading experience, and whether the person needs to
-decide or do anything.
+Combine related updates into one or two sentences. Speak when setup or a choice is needed,
+a finding changes the work, a long job reaches a useful milestone, or the book is ready or
+blocked. Keep internal labels, tool calls, delegation and routine progress out of the conversation.
 
-## Give useful updates, not a narrated pipeline
+- **Missing settings:** “Galley needs setting up first.”
+- **Work you can do:** “I can fix the broken note links without changing your original.”
+- **Useful progress:** “I’m downloading the article’s images.”
+- **A real choice:** “The byline says Lee, but the file credits Pat. Which name should appear on the cover?”
+- **Blocked:** name the problem and the smallest next step. “The X4 isn't responding. Wake it and
+  open transfer mode, then I can check again.”
 
-Update the person at meaningful transitions:
+## Finish with the file and next action
 
-- setup is needed or a target must be chosen;
-- a finding changes the work or needs their judgement;
-- a long-running conversion reaches a genuinely useful milestone; or
-- the file is ready, refused or blocked.
+For routine success, lead with “It passed Galley's checks.” Use the exact artifact basename as
+clickable text and the Report's absolute `artifact.path` as its target, without printing the raw
+path again. Give the next action and only the reading caveats that matter.
 
-Combine adjacent internal stages into one update. Loading a resource, invoking a command, spawning
-a cover subagent, retaining evidence, changing an internal classification and running another
-mechanical check are work to perform, not separate events the reader must absorb.
+File size, SHA-256, profile identifiers and versions, checker counts, repair details and evidence
+paths stay out of the primary response. Link the retained **Technical report** on request, for a
+blocker when available, or when it helps explain a material caveat or ambiguity.
 
-Each routine update should lead with the outcome in one or two sentences. Name the concrete issue
-and its consequence. Add technical detail only when it explains a failure, supports a decision or
-the person asks for it.
-
-## Translate Galley's vocabulary
-
-Formal terms remain valid inside the workflow, but they are not conversational labels. Translate
-them into the reader's language:
-
-| Internal fact | Say to the reader |
-|---|---|
-| Workspace configuration is missing | “Galley needs setting up first.” |
-| Routine Assisted Preparation | “The article looks straightforward.” |
-| Repairing Assisted Preparation | “I found a broken embed and can repair it without changing your original.” |
-| Localisation | “I’m downloading the article’s images.” |
-| Canonical Document or Preservation Baseline | Usually say nothing; they are retained evidence. |
-| Cover subagent accepted the rendered SVG | “The cover is ready.” |
-| EPUBCheck and preservation checks completed | “It passed Galley’s checks.” |
-| Ready Artifact | “Your Kindle-ready file” or “your X4-ready file.” |
-
-Terms such as refusal boundary, interlock, profile id, profile version, deterministic renderer,
-immutable artifact, declared tokens and report hash stay in technical evidence unless one is the
-reason the person must act.
-
-Prefer:
-
-> I found ten images and one broken video embed. I can repair the embed without changing your
-> original file, then continue.
-
-over a report-style account of classification changes, carriers, baselines and proof steps.
-
-## Finish with the file and the next action
-
-For routine success, lead with “It passed Galley's checks.” Render the exact artifact basename as
-clickable text, using the Report's absolute `artifact.path` as its target without printing the raw
-path again. Then state the next action and at most the reading caveats that matter, such as a
-heavily reduced diagram.
-
-File size, SHA-256, profile identifiers and versions, evidence directories, report filenames,
-individual checker counts, repair declarations and formal workflow labels stay out of the primary
-response. Link the retained evidence as **Technical report** when a material caveat, refusal or
-ambiguity makes it useful, or when the person requests it.
-
-A one-off request ends after this useful handoff. Plural or clearly unfinished work continues with
-the next item already in scope rather than receiving a universal closing prompt.
-
-For a refusal or blocker, explain the concrete problem and the next decision in plain language;
-link the technical report when one exists. The Report remains complete even when the conversation
-is brief.
+Stop after a one-off request. For several books, continue with the next item already requested.

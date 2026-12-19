@@ -12,17 +12,16 @@ One envelope, five fact categories, and evaluation joined onto them.
   Galley inferred the refusal rather than observing it.
 - `profile` — what was requested and what resolved.
 - `warnings` — construction events that left no recomputable trace. Nothing else appears here.
-- `reading_verdict` — `not_tested` until a human has read the book on the device. A Predicted
-  Verdict belongs beside the Report, never inside it, and is written only when a later eval or
-  device-read needs an assessment.
+- `reading_verdict` stays `not_tested` in the Report. Keep a human's [reading record](device-read.md)
+  and any later [assessment](assessment.md) separate.
 
 ## The five fact categories
 
 | Category | What it describes |
 |---|---|
-| `source` | What was named and read: kind, path or URL, size, digest, encoding, parser. |
+| `source` | Kind, path or URL, size, digest, encoding, parser and any `repair` chain. |
 | `extraction` | Present only for an Article-Like Page: the extractor's own facts, the footnote recovery result, and Galley's own measured word count. |
-| `canonical_document` | The parsed document: title, author, Pandoc API version, block and constructor counts, Unsupported Content, the Preservation Baseline's digest, and — on a repaired run — the `repair` chain. |
+| `canonical_document` | The parsed document: title, author, Pandoc API version, block and constructor counts, unsupported content and the baseline digest. |
 | `preparation` | What `prepare` did: every transform and whether it fired, packaging facts, image records. |
 | `artifact` | The built or audited book: bytes, digest, package and navigation facts, links, images, conformance, and Text Preservation. |
 
@@ -53,7 +52,8 @@ Two Report facts point at a document with footnotes hiding in it:
 2. `extraction.footnote_recovery` reports `not-recognised` (nothing was there to recover) or
    `skipped` with the condition that stopped it (the shape was there and could not be paired).
 
-That pair is the trigger. Without it, a successful document needs no inspection from you.
+Check that pair against the source. Other problems, such as broken embeds, can need repair
+independently. Markdown has no extraction section; check visible markers and definitions.
 
 ## Which cover the book carries
 
@@ -79,7 +79,7 @@ and the heads-up you build from it
 
 `artifact.text_preservation` compares the retained Preservation Baseline against the built book,
 order-free and one-directional, at word level. Restructuring reads as a move; only disappearance
-reads as loss. Read four fields:
+reads as loss. Read these fields:
 
 - `claimed` — whether Galley makes the claim at all. `false` with a `reason` and a `detail` means
   it does not: either `audit` had no retained baseline, or the source reader discarded content

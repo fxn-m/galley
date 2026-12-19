@@ -34,7 +34,7 @@ def test_the_setup_skill_carries_the_runtime_dependency_pins() -> None:
         "pandoc": pinned_pandoc_version(),
         "resvg": RESVG_VERSION,
     }
-    assert "[dependency bootstrap](resources/dependencies.md)" in SKILL.read_text(encoding="utf-8")
+    assert "](resources/dependencies.md)" in SKILL.read_text(encoding="utf-8")
 
 
 def test_setup_owns_dependency_installation_instead_of_assigning_it_to_the_user() -> None:
@@ -43,7 +43,9 @@ def test_setup_owns_dependency_installation_instead_of_assigning_it_to_the_user(
     skill = SKILL.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8")
 
-    assert "Run the approved installation\ncommands yourself" in skill
-    assert "not homework to hand back to them" in skill
+    steps = " ".join(skill.split())
+    install = steps.index("Run the approved installation commands yourself")
+    assert steps.index("](resources/dependencies.md)") < steps.index("Proceed / Revise") < install
+    assert "rerun all four probes" in steps[install:]
     assert "Put the pinned command-line tools on your `PATH`" not in readme
     assert "your agent chooses the exact installation route for your machine" in readme

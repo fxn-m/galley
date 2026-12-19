@@ -77,21 +77,12 @@ block composition rather than a resized or recoloured layout.
 - Escape title and author text as XML. Keep the authored `.svg` beside the work or its retained
   evidence so the packaged PNG never becomes the editable source.
 
-Attach the SVG as Pandoc's `cover-image` metadata. For Markdown, use a path relative to the source:
-
-```yaml
----
-title: The Work
-author: The Author
-cover-image: artwork/kindle-cover.svg
----
-```
-
-For an Article-Like Page already travelling through Repair Inputs, keep the authored SVG file and
-set the Canonical Document's `cover-image` `MetaString` to a base64 `data:image/svg+xml` locator of
-those exact bytes. A fetched page must not gain access to an arbitrary local path. This metadata
-change consumes no reader-visible text; resubmit the unchanged Report, Preservation Baseline and
-the edited Canonical Document through the ordinary repair-input interface.
+After visual acceptance, attach the SVG in the working copy of the canonical document, not the
+original source. Set `pandoc.meta.cover-image` to a Pandoc `MetaString`. For Markdown, use a path
+relative to the source directory. For a web article, use `data:image/svg+xml;base64,` followed
+by the exact SVG bytes encoded as base64; a fetched page cannot reference a local path.
+Leave title and author alone. Submit this copy with its unchanged Report and baseline. Adding
+the cover consumes no reader-visible text.
 
 ## Render and judge the whole
 

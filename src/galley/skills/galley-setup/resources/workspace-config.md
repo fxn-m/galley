@@ -14,6 +14,16 @@ Fixed precedence, with no search of the current directory or its parents:
 Pass `--workspace` explicitly during setup, so the Workspace being configured is the one being
 validated whatever the environment says.
 
+## Check reading folders before the proposal
+
+- Propose the folder's basename in lowercase, replacing spaces and underscores with hyphens:
+  `~/Documents/Reading Queue` becomes `reading-queue`. Accept user names. If names collide,
+  show both paths and ask for distinct names rather than inventing suffixes.
+- Resolve each path as below. Only the default `inbox` inside the Galley folder may be created.
+  Other reading folders must already be readable directories. If missing, unreadable or a file,
+  explain which path failed and ask for a correction. Leave the reader's folders untouched.
+- Keep the chosen order and spelling. For overlapping folders, say which gets primary credit.
+
 ## Keys
 
 | Table | Key | Type | Meaning |
@@ -56,7 +66,6 @@ recursive = true
 
 # Only values the user actually chose belong here; an omitted one is reported as `default`.
 [x4-crosspoint]
-host = "crosspoint.local"
 destination = "/Books"
 ```
 
@@ -81,13 +90,10 @@ text. Agent behaviour, saving authority and current-request overrides are define
 
 `work/`, `ready/`, `ready/evidence/` and `delivery/` beneath the Workspace have fixed roles and
 cannot be pointed elsewhere: retained evidence from a refused attempt, immutable Ready Artifacts,
-the Ready evidence collection, and immutable Delivery Records. The CLI creates none of them, which
-is why setup does.
+the Ready evidence collection, and immutable Delivery Records. Create the approved directories at setup.
 
-`config validate` reports each of `work`, `ready` and `delivery` with a state. `absent` is a fact
-rather than a fault — the CLI never creates one — but a path of the wrong kind refuses, because a
-`ready` occupied by a regular file cannot serve its role and finding that out at publication time
-would be worse.
+`config validate` reports each of `work`, `ready` and `delivery` with a state. `absent` is
+allowed. A regular file in place of a directory blocks setup; ask before changing the plan.
 
 ## What the validator refuses
 

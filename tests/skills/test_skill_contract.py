@@ -184,9 +184,10 @@ def test_the_repair_procedure_uses_each_conventions_native_target() -> None:
     """Adding a social convention must not send every matched repair to the footnote target."""
 
     body = (SKILL / "SKILL.md").read_text(encoding="utf-8")
-    procedure = " ".join(
-        body[body.index("The repair procedure") : body.index("## Where a repair stays")].split()
-    )
+    guide = Path("resources/assisted-preparation.md")
+    assert f"]({guide.as_posix()})" in body
+    procedure = " ".join((SKILL / guide).read_text(encoding="utf-8").split())
+    assert "](repair-conventions.yaml)" in procedure
 
     assert "Follow the convention's target native document structure" in procedure
     assert "aim at the Recovered Footnote Apparatus" not in procedure

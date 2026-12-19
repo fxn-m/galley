@@ -95,9 +95,9 @@ def test_reader_scope_is_not_a_seventh_configuration_key_or_profile_default() ->
     """Setup may tailor its questions to the readers in use without persisting a profile choice."""
 
     skill = " ".join(_skill_text().split())
-    assert "Reader scope is onboarding context, not another configuration key" in skill
-    assert "does not establish a default Device Profile" in skill
-    assert "final three apply only when setup includes X4" in skill
+    assert "neither save it nor use it to choose a conversion profile" in skill
+    assert "Skip the last three rows for Kindle alone" in skill
+    assert _subjects()[-3:] == ["host", "destination", "probe"]
 
 
 def test_every_decision_has_a_default_for_the_one_response_fast_path() -> None:

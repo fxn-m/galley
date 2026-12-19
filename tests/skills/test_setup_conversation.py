@@ -12,18 +12,15 @@ def _skill_text() -> str:
 def test_setup_uses_native_questions_without_requiring_a_particular_harness() -> None:
     """The skill should exploit a picker when present and remain usable when it is absent."""
 
-    skill = _skill_text()
+    skill = " ".join(_skill_text().split())
     assert "All recommended defaults" in skill
     assert "Customise" in skill
     assert "batches of at most three questions" in skill
     assert "native structured-question tool" in skill
-    assert "Do not change modes merely to obtain a picker" in skill
-    assert "ordinary chat" in skill
-    collapsed = " ".join(skill.split())
-    assert "Do you want custom covers?" in collapsed
-    assert "Write `cover-artwork = true` only when the reader asked for custom covers" in collapsed
-    assert "Leaving a device value or the Cover Artwork key out is meaningful" in collapsed
-    assert "All recommended defaults" in skill
+    assert "ordinary chat without changing modes" in skill
+    assert "Do you want custom covers?" in skill
+    assert "`cover-artwork = true` only for custom covers" in skill
+    assert "omit default connection values" in skill
     reconfiguration = " ".join(
         Path("src/galley/skills/galley-setup/resources/reconfiguration.md")
         .read_text(encoding="utf-8")
@@ -36,43 +33,37 @@ def test_setup_scopes_x4_questions_without_creating_a_default_conversion_target(
     """Reader scope makes irrelevant setup questions disappear but cannot choose a later
     artifact's Device Profile."""
 
-    skill = _skill_text()
-    scope = skill[
-        skill.index("## Scope setup to the user's reading targets") : skill.index(
-            "## One configuration fast path"
-        )
-    ]
+    skill = " ".join(_skill_text().split())
+    scope = skill[: skill.index("| `workspace` |")]
 
     assert all(reader in scope for reader in ("Kindle for iOS", "Xteink X4", "both"))
-    assert "not written to `galley.toml`" in scope
-    assert "does not establish a default Device Profile" in scope
-    assert "Ask about the CrossPoint host, destination and optional probe only" in scope
-    assert "Kindle-only setup" in scope
-    assert "separately confirms the Device Profile for every individual conversion" in scope
+    assert "only if the request leaves this open" in scope
+    assert "neither save it nor use it to choose a conversion profile" in scope
+    assert "Skip the last three rows for Kindle alone" in scope
+    assert "accept the remaining defaults without further questions" in scope
 
 
 def test_configuration_choices_and_mutation_authorisation_are_separate() -> None:
     """Accepting defaults must never silently authorise dependency installs or file writes."""
 
-    skill = _skill_text()
-    policy = "Configuration answers select the proposed state; they do not authorise side effects"
-    assert policy in skill
-    assert "Proceed / Revise / Cancel" in skill
-    assert "Proceed" in skill and "external installs and writes" in skill
+    skill = " ".join(_skill_text().split())
+    consent = skill.index("Proceed / Revise / Cancel")
+    install = skill.index("Run the approved installation commands yourself")
+    validate = skill.index("galley config validate --workspace WORKSPACE --json")
+    probe = skill.index("galley device status --workspace WORKSPACE --json")
+    assert skill.index("All recommended defaults") < consent < install < validate < probe
+    assert "Only **Proceed** authorises the listed installs and writes" in skill
+    assert "before writing settings" in skill[install:validate]
+    assert "explicit permission" in skill[validate:probe]
 
 
 def test_setup_keeps_technical_inventory_out_of_the_primary_conversation() -> None:
     """Exact setup evidence remains available without making the user follow its machinery."""
 
-    skill = _skill_text()
-    plain = skill[skill.index("## Keep setup plain") : skill.index("## Start with")]
-    summary = skill[skill.index("## One summary, one confirmation") : skill.index("## What setup")]
-
-    assert "Galley needs setting up first" in plain
-    assert "outcomes and choices" in plain
-    assert "no separate progress announcement" in plain
-    assert "setup is complete" in plain
-    assert "one concise message" in summary
-    assert "one line saying all required tools are ready" in summary
-    assert "selected readers, without explaining internal persistence" in summary
+    skill = " ".join(_skill_text().split())
+    summary = skill[skill.index("## Get approval") : skill.index("Proceed / Revise / Cancel")]
+    assert "Galley needs setting up first" in skill
+    assert "All required tools are ready" in summary
+    assert "selected readers" in summary
     assert "**Technical details** only for customised" in summary
+    assert "diff" in summary

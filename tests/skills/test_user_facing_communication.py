@@ -35,13 +35,11 @@ def test_main_skill_requires_plain_communication_before_updates(
     installed_guidance: tuple[str, str],
 ) -> None:
     main, _guidance = installed_guidance
-    section = " ".join(
-        main[main.index("## Keep the conversation plain") : main.index("## Establish")].split()
-    )
-    assert "user-facing communication contract" in section
+    section = " ".join(main[: main.index("galley config validate")].split())
+    assert f"]({RESOURCE.as_posix()})" in section
     assert "before the first update" in section
     assert "ordinary language" in section
-    assert "technical details available rather than foregrounded" in section
+    assert "what changes for the reader" in section
 
 
 def test_guidance_translates_internal_states_and_limits_update_noise(
@@ -49,21 +47,19 @@ def test_guidance_translates_internal_states_and_limits_update_noise(
 ) -> None:
     _main, guidance = installed_guidance
     compact = " ".join(guidance.split())
-    assert "useful updates, not a narrated pipeline" in compact.casefold()
-    assert "Combine adjacent internal stages into one update" in compact
+    assert "Combine related updates" in compact
     assert "one or two sentences" in compact
     assert all(
         translation in compact
         for translation in (
             "Galley needs setting up first.",
-            "The article looks straightforward.",
             "I’m downloading the article’s images.",
-            "The cover is ready.",
-            "It passed Galley’s checks.",
-            "Kindle-ready file",
+            "without changing your original",
+            "Which name should appear on the cover?",
+            "It passed Galley's checks.",
         )
     )
-    assert "not conversational labels" in compact
+    assert "Keep internal labels" in compact
 
 
 def test_success_handoff_leads_with_file_action_and_caveats_not_audit_fields(
@@ -83,8 +79,8 @@ def test_success_handoff_leads_with_file_action_and_caveats_not_audit_fields(
         for detail in ("File size", "SHA-256", "profile identifiers", "checker counts")
     )
     assert "stay out of the primary response" in final
-    assert "one-off request ends after this useful handoff" in final
-    assert "Plural or clearly unfinished work" in final
+    assert "Stop after a one-off request" in final
+    assert "next item already requested" in final
 
 
 def test_named_profile_is_selected_without_a_second_question(
@@ -93,12 +89,8 @@ def test_named_profile_is_selected_without_a_second_question(
     """The request selects a named target; only an unnamed target needs concise choices."""
 
     main, _guidance = installed_guidance
-    profile = " ".join(
-        main[
-            main.index("## Confirm the Device Profile") : main.index("## Assisted Preparation")
-        ].split()
-    )
-    assert "run `galley profiles list --json`" in profile
+    start = main.index("galley profiles list --json")
+    profile = " ".join(main[start : main.index("](resources/assisted-preparation.md)")].split())
     assert "explicitly names Kindle or X4" in profile
     assert "proceed without another question" in profile
     assert "names no target" in profile

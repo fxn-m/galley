@@ -1,34 +1,62 @@
-# The device-read protocol
+# Check how the book reads
 
-A Reading Verdict comes from a human reading the finished book on the device — never from a
-mechanically successful build or a confirmed Delivery. This is what a read requires, what the
-reader records, and why it is a fourth artifact rather than an edit to the other three.
+Only the reader can judge a book on the device. Use these checks for a reading test or a
+reported problem, not as a questionnaire at handoff. Pick examples that matter to this work.
 
-## Three preconditions
+## Kindle for iOS
 
-A read that is missing any of these is not evidence about Galley's output, so it does not happen
-until all three hold:
+Check the **converted library item**. The EPUB's SHA-256 identifies what went in, not what
+Amazon produced. Record the reader's submission date and time, route, region, device, app and
+OS versions, and reading settings. Keep observations separate from Galley's Report. Kindle
+submission has no CrossPoint delivery record.
 
-1. **A Ready Artifact.** The book is an artifact `prepare --ready` published: audited, immutable,
-   and described by a Report in its evidence bundle. A file rebuilt for the occasion, or edited
-   after publication, is a different book from the one any Report describes.
-2. **Its Delivery Record.** The `galley/delivery-record/2` a confirmed Delivery persisted — its
-   `record_id`, the resolved device, its firmware and mode, and the destination the bytes landed
-   at. That record is what says these bytes reached this device, confirmed by a fresh listing
-   rather than by a command that merely exited cleanly.
-3. **Optimize disabled.** Delivery uploads the audited artifact's exact bytes, and CrossPoint's
-   Optimize would rewrite them on the device. With Optimize off, the artifact hash in the Report
-   still names the bytes under the reader's eyes; with it on, the reader is reading something no
-   Report audited.
+1. Note acceptance, delay or error separately from library appearance. Compare title, author,
+   thumbnail crop and opened cover. Try changing the font size first: **E013/E016** means the
+   item arrived without reflow or adjustable type.
+2. At normal and large type, compare a heading, list, callout, table and code sample with the
+   source. Check the last column, indentation, longest token and final punctuation. Don't assume
+   the reader can scroll sideways or zoom.
+3. Rotate and switch light/dark themes. Can you read the smallest label, distinguish lines and
+   match each caption to the right figure? Check a physical Kindle separately by model and
+   firmware, including loss of colour on monochrome screens.
+4. Note where the book opens. Try a nested section from the menu and the linked contents page
+   separately. Follow a cross-reference and a note. Did it pop up or jump? Can you return to
+   the same spot?
 
-Neither the Report nor the Delivery Record is regenerated for the read. A device read that cannot
-find both for the exact artifact hash on the device has lost its anchor, and the reader says so
-rather than reading a book whose provenance is unknown.
+For a conversion error, check for a password, large tables, complex graphics, equations or
+nested notes. Try one simpler equivalent at a time in a separate input. Preserve meaning and
+ask before editorial changes. Store-book previews and web or email limits aren't iOS guarantees.
 
-## The reading record
+## Xteink X4 with CrossPoint
 
-One JSON document per read, against [`galley/reading-record/1`](reading-record.schema.json),
-written beside the Report and never inside it.
+For a recorded read, first match the immutable `prepare --ready` EPUB and Report to the
+confirmed `galley/delivery-record/2` by hash. Check device, destination, firmware and mode.
+**Optimize must have been disabled** so CrossPoint didn't rewrite the audited bytes. If evidence
+is missing or the file changed, say so; don't recreate records or attribute the read to that run.
+
+Record the original X4's firmware, font, margins and image mode. Firmware changes behaviour;
+repeat suspect pages at a different text size on the same book.
+
+- **Images:** compare the library thumbnail with the opened cover. Margins and the status bar
+  leave less than the 480 × 800 panel. Read the smallest label and compare series without hue.
+  Check missing pictures for useful fallback text. On 1.4.1, 16-bit PNGs gave placeholders and
+  progressive colour JPEGs distorted; prefer 8-bit PNG or baseline JPEG when repairing.
+- **Meaning:** check header/value pairs if rows stack, indentation, deleted text, and ordered
+  lists including restarts, nesting and Roman numerals. On 1.4.1 numbers can become bullets;
+  later firmware handles some cases differently. Keep essential text outside page-break markers.
+- **Navigation:** jump to a nested heading, then follow the last note on a crowded screen.
+  Compare its number and use a short **Back** press to return. On 1.4.1 and 2.1.0, only 16 note
+  entries fit per rendered screen; other internal links compete. For a wrong landing on 1.4.1,
+  check the complete in-text `path#fragment`: 96 UTF-8 bytes can pass Galley but truncate on
+  that firmware. Prefer at most 95 bytes there. This isn't a contents-menu limit.
+
+## Record an X4 read
+
+Write one [reading record](reading-record.schema.json) beside the Report for each actual read.
+Use the exact report and artifact hashes, delivery id, profile version and reader's observations.
+Include the [assessment](assessment.md) hash only if the reader saw it; otherwise use `null`.
+The human chooses `excellent`, `acceptable`, `poor` or `unusable`. No read means no record.
+Keep disagreements; leave the Report, assessment and Delivery Record untouched.
 
 ```json
 {
@@ -36,53 +64,23 @@ written beside the Report and never inside it.
   "reader": "reader-name",
   "read_on": "2026-08-19",
   "artifact_sha256": "b7042c9e58fd13a6e0c47b825da916f3c8e02b57d94a1f6308cbe27d54a9f81b",
-  "ready_artifact_path": "workspace/ready/artifacts/a-short-essay.epub",
+  "ready_artifact_path": "workspace/ready/a-short-essay.epub",
   "report_path": "workspace/ready/evidence/6b1e/report.json",
   "report_sha256": "3f8a1d94c2be07a5518d6e4b0cf39a72d15b8e6034ca7f92be1d05c8a4739e16",
   "delivery_record_id": "0f5c7a2e91d4",
-  "assessment_sha256": "c41ab6035e7d2f8916b0a4de5c7238091fbe64a7d052c9836be1470a2fd58c93",
-  "profile": { "id": "x4-crosspoint", "profile_version": "1.0.0" },
+  "assessment_sha256": null,
+  "profile": { "id": "x4-crosspoint", "profile_version": "0.4.0" },
   "firmware": "1.4.1",
   "optimize_disabled": true,
   "observations": [
     {
-      "observation": "pagination-granularity",
-      "fired": false,
-      "central_content": false,
-      "basis": "Page turns landed on paragraph boundaries throughout; nothing about the length made it hard to keep a place. No Report carries this one — it exists only on the panel."
-    },
-    {
       "observation": "diagram-text-legibility",
       "fired": true,
       "central_content": false,
-      "basis": "The diagram labels are indeed unreadable, but the prose states the same relationships, so the diagrams illustrate rather than carry."
+      "basis": "Diagram labels were unreadable, but the prose stated the same relationships."
     }
   ],
   "reading_verdict": "acceptable",
-  "note": "Read end to end on the panel. The agent predicted poor on the diagrams; on the device they turn out to be decoration."
+  "note": "Read end to end on the panel."
 }
 ```
-
-## Why the fields are these
-
-- **The three anchors** — `artifact_sha256`, `report_sha256` and `delivery_record_id` — tie the
-  read to one built, described and delivered book. `assessment_sha256` names the agent assessment
-  the reader had in front of them, or is `null` where there was none; naming it records what the
-  read may disagree with, and never edits it.
-- **`profile.profile_version` and `firmware`** say what hardware and software the read happened
-  on. Every device claim is empirical, and a verdict on unnamed firmware cannot be checked later.
-- **`read_on` and `reader`** are the date and the person. A Reading Verdict is somebody's, and
-  which day it was taken on decides which firmware and which profile it can speak for.
-- **`observations`** are the entries the reader settled on the reading surface — any Registry entry,
-  including ones an agent or the CLI also answered. A disagreement here is information, not a
-  correction to be pushed back into the Report.
-- **`reading_verdict`** is the whole point, and it has four values. `not_tested` is not among
-  them: this record exists because a read happened, and a case with no reading record is what
-  `not_tested` means.
-
-## What the record does not do
-
-It does not amend the Report, the [agent assessment](assessment.md) or the Delivery Record. Those
-are written once and referenced by hash or id afterwards. The Verdict is the human's alone and is
-the only layer that can say a book reads well — but it says so as a fourth answer standing beside
-the other three, not by overwriting any of them.

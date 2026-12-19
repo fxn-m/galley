@@ -2,7 +2,9 @@
 
 The essay at `paulgraham.com/greatwork` carries 29 endnote references and yields **0** notes,
 by URL and as extractor-produced Markdown alike. Its brackets are a fact about one website, so
-the CLI will never learn them. This is the whole repair, end to end.
+the CLI will never learn them. This example uses a named CLI output. During one-source
+preparation reuse the inspection you have and add these repair options to the single `--ready`
+build instead of running a second inspection or making a separate book.
 
 ## 1. Inspect, and keep the evidence
 
@@ -19,7 +21,7 @@ is reading. Read the Report first. If link stripping reports its interlock engag
 
 ## 2. Confirm the convention
 
-Match what you see against `repair-conventions.yaml` before writing anything. The entry states
+Match what you see against [repair conventions](repair-conventions.yaml) before writing anything. The entry states
 the pairing key — the marker's **visible digit**, on both carriers — and why an id or `href`
 key pairs nothing: extraction has already destroyed every in-page anchor target.
 
@@ -41,8 +43,8 @@ Working on the native AST, for each marker digit *n*:
 4. When every reference has been paired exactly once, delete the notes section — its heading and
    its definition blocks — from the body.
 
-Pair all 29 or none. A partial repair ships a reader a reference that leads nowhere, so Galley
-refuses the entire recovery when any pair is incomplete.
+Pair all 29 or none. Preserve the original structure and flag ambiguous or incomplete pairs.
+The agent, not the CLI, is responsible for this decision.
 
 Repair here, never on a generated EPUB. By the time an EPUB exists the interlock has already
 fired and the link-stripping decision is made, so editing the book leaves the damage in place
@@ -57,8 +59,7 @@ book. The notes section's own heading word does not. Declare exactly that:
 echo '{"Notes": 1}' > expected-missing.json
 ```
 
-Declaring more than the repair truly consumes is how real loss hides. If you are unsure, run
-step 5 without the file first and read `tokens.unexpected_missing`.
+If unsure, omit the declaration. Investigate `tokens.unexpected_missing` on refusal.
 
 ## 5. Resubmit through `prepare`
 
@@ -84,7 +85,7 @@ same pipeline an unrepaired document goes down.
 
 Read the finished Report:
 
-- `canonical_document.repair.changed` is `true`, and the chain names the original canonical form,
+- `source.repair.changed` is `true`, and the chain names the original canonical form,
   the repaired one, the baseline and the source.
 - `preparation.transforms` shows note conversion fired, with 29 notes and 29 note documents.
 - `artifact.text_preservation.tokens.unexpected_missing` is empty, and `declared` shows the one
@@ -103,7 +104,6 @@ Convention naming two shapes rather than two conventions.
 
 ## What this repair does not become
 
-It stays yours, permanently, however often the source recurs. If several *unrelated* sources
-need the same hand-fix, that is a prompt to look for something general in the extractor or the
-format — and whatever general thing you find enters on its own generality, never as this repair
-moved inward.
+Record source-specific patterns as repair conventions, not automatic CLI transforms. Recurrence
+across unrelated sources is reason to investigate a general format or profile rule, not to
+promote a site-specific fix.
