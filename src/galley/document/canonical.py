@@ -119,8 +119,21 @@ def document_author(ast: dict[str, object]) -> str | None:
     """Take the document's own author, which Markdown may state once or several times."""
 
     meta = _meta(ast)
-    stated = meta_text(meta.get("author")) or meta_text(meta.get("authors"))
-    return stated or None
+    return _byline(meta.get("author")) or _byline(meta.get("authors")) or None
+
+
+def _byline(value: object) -> str:
+    """Unwrap a whole, unambiguous wiki link per author, never prose or a link target with an alias."""
+
+    node = mapping(value)
+    if node.get("t") == "MetaList":
+        return ", ".join(name for item in sequence(node.get("c")) if (name := _byline(item)))
+    stated = meta_text(value)
+    if stated.startswith("[[") and stated.endswith("]]"):
+        name = stated[2:-2].strip()
+        if name and not any(char in name for char in "[]|#/"):
+            return name
+    return stated
 
 
 @dataclass(frozen=True)

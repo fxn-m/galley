@@ -98,12 +98,20 @@ galley inspect article.md -p x4 --brief
 galley audit article.epub -p x4 --brief
 ```
 
+For a shorter JSON review use `--summary` on `inspect` or `prepare`. It includes warnings,
+open checks and, after a build, the book path, preservation, EPUBCheck and cover facts. Use
+`--json` for the full Report. To reuse a successful inspection without parsing or fetching the
+source twice, save it with `inspect --evidence-dir DIR` and give `prepare` the same source,
+profile and `--from-inspection DIR`. This also accepts a `localise` directory. Galley still
+checks the source, profile and baseline before using the retained document.
+
 **Markdown with web images?** A Markdown build never downloads them implicitly. Ask your
 agent to download the pictures, or follow the [localise example](src/galley/skills/galley/resources/localisation.md).
 
 **Want a better library title?** Set `title` in Markdown front matter. Otherwise Galley uses a
 single, straightforward opening `# Heading`, then falls back to the filename. This also
-sets the plain cover title and the name used with `--ready`.
+sets the plain cover title and the name used with `--ready`. Simple wiki-linked author names
+like `"[[Ada Lovelace]]"` appear as `Ada Lovelace` in the byline without changing the note.
 
 ### Preview and attach your own cover
 

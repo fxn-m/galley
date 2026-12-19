@@ -11,10 +11,10 @@ from typing import TYPE_CHECKING, Annotated, cast
 
 import typer
 
-from galley.cli.emission import BRIEF_OPTION, emit, require_format
+from galley.cli.emission import BRIEF_OPTION, SUMMARY_OPTION, emit, require_format
 from galley.cli.profiles import PROFILE_OPTION
 from galley.output.destinations import artifact_destinations, evidence_directory
-from galley.output.evidence import EvidenceBundle
+from galley.output.evidence import BASELINE_NAME, CANONICAL_NAME, REPORT_NAME, EvidenceBundle
 from galley.output.naming import ReadyOutput
 from galley.output.publication import Destination, ExplicitOutput
 from galley.profile.loading import ProfileError, load_profile
@@ -33,6 +33,7 @@ def prepare_artifact(
     source: Annotated[str, typer.Argument(help="Markdown file or web article URL.")],
     profile_id: Annotated[str, PROFILE_OPTION],
     brief: Annotated[bool, BRIEF_OPTION] = False,
+    summary: Annotated[bool, SUMMARY_OPTION] = False,
     output: Annotated[
         Path | None,
         typer.Option("--output", "-o", help="Where to save the EPUB instead of --ready."),
@@ -69,6 +70,10 @@ def prepare_artifact(
         str | None,
         typer.Option("--expected-source-hash", help="The source hash an Inbox Check observed."),
     ] = None,
+    from_inspection: Annotated[
+        Path | None,
+        typer.Option("--from-inspection", help="Reuse an inspect or localise evidence directory."),
+    ] = None,
     inspection_report: Annotated[
         Path | None,
         typer.Option("--inspection-report", help="The Report the repaired document came from."),
@@ -90,17 +95,35 @@ def prepare_artifact(
     # Register the CLI without loading the full EPUB and raster pipeline for other commands.
     from galley.images.artwork import Artwork
     from galley.workflows.prepare import Preparation, prepare_source
-    from galley.workflows.repair_inputs import IncompleteRepair, command_inputs, repair_inputs
+    from galley.workflows.repair_inputs import (
+        IncompleteRepair,
+        RepairInputs,
+        command_inputs,
+        repair_inputs,
+    )
 
-    require_format(brief=brief, as_json=as_json)
+    require_format(brief=brief, as_json=as_json, summary=summary)
     _require_one_mode(output, ready=ready, overwrite=overwrite, evidence_dir=evidence_dir)
     if replace_cover and cover is None:
         raise typer.BadParameter("requires --cover", param_hint="--replace-cover")
     artwork = Artwork(cover, replace_cover) if cover is not None else None
-    try:
-        repair = repair_inputs(inspection_report, canonical_document, preservation_baseline)
-    except IncompleteRepair as error:
-        raise typer.BadParameter(str(error), param_hint="--inspection-report") from error
+    if from_inspection is not None:
+        if inspection_report is not None or preservation_baseline is not None:
+            raise typer.BadParameter(
+                "already supplies --inspection-report and --preservation-baseline",
+                param_hint="--from-inspection",
+            )
+        repair = RepairInputs(
+            from_inspection / REPORT_NAME,
+            canonical_document or from_inspection / CANONICAL_NAME,
+            from_inspection / BASELINE_NAME,
+            reuse_only=canonical_document is None,
+        )
+    else:
+        try:
+            repair = repair_inputs(inspection_report, canonical_document, preservation_baseline)
+        except IncompleteRepair as error:
+            raise typer.BadParameter(str(error), param_hint="--inspection-report") from error
     run = ReportRun.start()
     home = ready_workspace(workspace) if ready else None
     destination: Destination = (
@@ -131,6 +154,7 @@ def prepare_artifact(
         report_out,
         as_json=as_json,
         brief=brief,
+        summary=summary,
         overwrite=overwrite,
         run=run,
         evidence=_bundle(preparation, home, evidence),

@@ -50,6 +50,7 @@ class RepairInputs:
     report: Path
     document: Path
     baseline: Path
+    reuse_only: bool = False
 
     @property
     def paths(self) -> tuple[Path, Path, Path]:
@@ -63,11 +64,7 @@ def repair_inputs(
     canonical_document: Path | None,
     preservation_baseline: Path | None,
 ) -> RepairInputs | None:
-    """Accept the three Repair Inputs together or not at all, before any workflow exists.
-
-    A partial set is an invalid option combination rather than a refusal: two of the three cannot
-    describe a repair, and nothing has been read yet to report facts about.
-    """
+    """Accept the three Repair Inputs together or not at all, before any workflow exists."""
 
     named = (inspection_report, canonical_document, preservation_baseline)
     if all(path is None for path in named):

@@ -87,6 +87,10 @@ def prepare_source(
         )
     if expected_source_hash is not None and routed.id != MARKDOWN:
         return Preparation(_no_source_bytes(report, source, routed, expected_source_hash))
+    if expected_source_hash is not None:
+        stated = _expected(profile, Path(source), expected_source_hash, run=run)
+        if stated is not None:
+            return Preparation(stated)
     if repair is not None:
         accepted = accepted_repair(
             report,
@@ -102,7 +106,7 @@ def prepare_source(
     elif routed.id == ARTICLE_URL:
         inspection = _article(profile, source, run=run)
     else:
-        inspection = _markdown(profile, Path(source), expected_source_hash, run=run)
+        inspection = _markdown(profile, Path(source), run=run)
     if isinstance(inspection, Preparation):
         return inspection
     return packaged(
@@ -143,7 +147,7 @@ def _article(profile: dict[str, object], url: str, *, run: ReportRun) -> Inspect
 
 
 def _markdown(
-    profile: dict[str, object], source: Path, expected_source_hash: str | None, *, run: ReportRun
+    profile: dict[str, object], source: Path, *, run: ReportRun
 ) -> Inspection | Preparation:
     """Read one Markdown source or retain its refusal evidence.
 
@@ -154,9 +158,6 @@ def _markdown(
     attributed to a revision that never existed.
     """
 
-    stated = _expected(profile, source, expected_source_hash, run=run)
-    if stated is not None:
-        return Preparation(stated)
     inspection = read_markdown(profile, source, run=run, command="prepare")
     if inspection.document is None:
         return Preparation(inspection.report, retains_evidence=True)
@@ -170,7 +171,7 @@ def _markdown(
 
 
 def _expected(
-    profile: dict[str, object], source: Path, expected: str | None, *, run: ReportRun
+    profile: dict[str, object], source: Path, expected: str, *, run: ReportRun
 ) -> ReportAssembly | None:
     """Refuse before reading when the source no longer holds the bytes the agent observed.
 
@@ -180,8 +181,6 @@ def _expected(
     changed, it is missing or shut.
     """
 
-    if expected is None:
-        return None
     observed = _digest(source)
     if observed is None or observed == expected:
         return None

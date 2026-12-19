@@ -100,6 +100,7 @@ class Extraction:
             "domain": text(document.get("domain")) or None,
             "extractor": self.extractor,
             "extractor_type": text(document.get("extractorType")) or None,
+            "language": self.language,
             "no_content": self.no_content,
             "parse_time": reported(integer(document.get("parseTime")) or 0, "milliseconds"),
             "published": text(document.get("published")) or None,

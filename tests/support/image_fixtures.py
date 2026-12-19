@@ -17,6 +17,18 @@ from pathlib import Path
 
 from PIL import Image
 
+
+def artwork(root: Path, width: int = 480, height: int = 800) -> Path:
+    cover = root / "a #1.svg"
+    _ = cover.write_text(
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" font-family="Atkinson Hyperlegible">'
+        '<rect width="100%" height="100%" fill="#3c80ab"/>'
+        '<text x="15" y="100" font-size="60">A book</text></svg>'
+    )
+    return cover
+
+
 # One document reaching every case a preserved image has: a PNG, a baseline JPEG, one resource
 # referenced twice, and a title beside the alt text. The mislabelled file is a PNG called `.jpg`,
 # so a run that trusted the extension would package it under the wrong media type.

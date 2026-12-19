@@ -9,20 +9,10 @@ from PIL import Image
 
 from tests.support.article_fixtures import ARTICLE
 from tests.support.article_server import served
+from tests.support.image_fixtures import artwork
 from tests.support.markdown_fixtures import PLAIN_BOOK, write_markdown
 from tests.support.prepared_epub import PreparedEpub
 from tests.support.public_cli import prepare, run_cli
-
-
-def artwork(root: Path, width: int = 480, height: int = 800) -> Path:
-    cover = root / "a #1.svg"
-    _ = cover.write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
-        f'viewBox="0 0 {width} {height}" font-family="Atkinson Hyperlegible">'
-        '<rect width="100%" height="100%" fill="#3c80ab"/>'
-        '<text x="15" y="100" font-size="60">A book</text></svg>'
-    )
-    return cover
 
 
 @pytest.mark.parametrize("profile,w,h,mode", [("x4", 480, 800, "L"), ("kindle", 1600, 2560, "RGB")])

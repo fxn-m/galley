@@ -64,6 +64,13 @@ def accepted_repair(
         inspection, document, baseline = read
     else:
         return read
+    if inputs.reuse_only and inspection.get("outcome") != "completed":
+        return report.refuse(
+            boundary=MISMATCH,
+            stage=REPAIR_STAGE,
+            summary="Cannot reuse a refused inspection without an explicit repaired document.",
+            fact={"reason": "refused-inspection"},
+        )
     observed = source_digest(Path(source)) if kind == MARKDOWN else None
     mismatch = mismatch_reason(
         inspection,
@@ -215,4 +222,5 @@ def repaired_inspection(
         title_source=repair.title_source,
         baseline=repair.baseline,
         segments=repair.segments,
+        language=text(mapping(repair.extraction).get("language")),
     )

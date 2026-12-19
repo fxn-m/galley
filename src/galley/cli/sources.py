@@ -5,7 +5,13 @@ from typing import Annotated
 
 import typer
 
-from galley.cli.emission import BRIEF_OPTION, emit, require_destination, require_format
+from galley.cli.emission import (
+    BRIEF_OPTION,
+    SUMMARY_OPTION,
+    emit,
+    require_destination,
+    require_format,
+)
 from galley.cli.profiles import PROFILE_OPTION
 from galley.cli.localise import localise_images
 from galley.cli.prepare import prepare_artifact
@@ -28,6 +34,7 @@ def register(app: typer.Typer) -> None:
 def inspect_source(
     source: Annotated[str, typer.Argument(help="Markdown file or web article URL.")],
     profile_id: Annotated[str, PROFILE_OPTION],
+    summary: Annotated[bool, SUMMARY_OPTION] = False,
     brief: Annotated[bool, BRIEF_OPTION] = False,
     as_json: Annotated[bool, typer.Option("--json", help="Emit the canonical Report.")] = False,
     report_out: Annotated[
@@ -45,7 +52,7 @@ def inspect_source(
 
     from galley.workflows.inspect import Inspection, inspect_source as run_inspection
 
-    require_format(brief=brief, as_json=as_json)
+    require_format(brief=brief, as_json=as_json, summary=summary)
     require_destination(report_out, evidence_dir, overwrite=overwrite)
     run = ReportRun.start()
     try:
@@ -69,6 +76,7 @@ def inspect_source(
         overwrite=overwrite,
         run=run,
         brief=brief,
+        summary=summary,
         evidence=evidence,
     )
 
